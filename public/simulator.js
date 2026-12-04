@@ -329,17 +329,30 @@ const {geoMercator} = window.d3;
     const hubs=microhubSites.map(site=>({...site,node:snap(site.position),shopNode:snap(site.shop.position)}));
     const hubSelected=hub=>form['hub-choice'].value==='all'
       ? ['mitte','heessen'].includes(hub.id) : form['hub-choice'].value===hub.id;
+    function selectHub(site) {
+      form.scenario.value='microhubs';
+      form['hub-choice'].value=site.id;
+      form['hub-choice'].dispatchEvent(new Event('change'));
+      detail.textContent=site.name+' · Proposed cargo-bike microhub';
+    }
+    const hubPins=hubs.map(site=>{
+      const pin=document.createElement('button');
+      pin.type='button';
+      pin.className='microhub-pin';
+      pin.dataset.site=site.id;
+      pin.textContent=site.shortName;
+      pin.setAttribute('aria-label',site.shortName+' microhub');
+      pin.title=site.name+' · Proposed cargo-bike microhub';
+      pin.addEventListener('click',()=>selectHub(site));
+      pins.append(pin);
+      return {site,pin};
+    });
     for (const site of hubs) {
       const card=document.createElement('article');
       const title=document.createElement('button');
       title.type='button';
       title.textContent=site.name;
-      title.addEventListener('click',()=>{
-        tracking.stopFollowing();
-        center=[...site.position];
-        zoom=12;
-        draw();
-      });
+      title.addEventListener('click',()=>selectHub(site));
       const note=document.createElement('p');
       note.textContent=site.rationale;
       const shop=document.createElement('a');
@@ -603,22 +616,27 @@ const {geoMercator} = window.d3;
       }
       context.textAlign='start';
       if (pilotPlan) {
-        for (const hub of hubs) {
-          if (!hubSelected(hub)) continue;
-          for (const [location,label,tint] of [[hub.position,hub.shortName+' microhub','#81ebcd'],[hub.shop.position,hub.shop.address,'#ffcc7b']]) {
-            const [x,y]=project(location);
-            context.fillStyle='#182a2c';
-            context.fillRect(x-6,y-6,12,12);
-            context.strokeStyle=tint;
-            context.lineWidth=2;
-            context.strokeRect(x-6,y-6,12,12);
-            context.strokeStyle='#142325';
-            context.lineWidth=4;
-            context.strokeText(label,x+10,y-9);
-            context.fillStyle=tint;
-            context.fillText(label,x+10,y-9);
-          }
+        const shops=new Map(hubs.filter(hubSelected).map(hub=>[hub.shop.address,hub.shop.position]));
+        for (const [label,location] of shops) {
+          const [x,y]=project(location);
+          context.fillStyle='#182a2c';
+          context.fillRect(x-5,y-5,10,10);
+          context.strokeStyle='#ffcc7b';
+          context.lineWidth=2;
+          context.strokeRect(x-5,y-5,10,10);
+          context.strokeStyle='#142325';
+          context.lineWidth=4;
+          context.strokeText(label,x+9,y-8);
+          context.fillStyle='#ffcc7b';
+          context.fillText(label,x+9,y-8);
         }
+      }
+      for (const {site,pin} of hubPins) {
+        const [x,y]=project(site.position);
+        pin.hidden=x<0||x>width||y<0||y>height;
+        pin.style.left=x+'px';
+        pin.style.top=y+'px';
+        pin.setAttribute('aria-pressed',String(Boolean(pilotPlan)&&hubSelected(site)));
       }
     }
     form.undo.addEventListener('click',()=>{if(history.length){state=history.pop();detail.textContent='Last change undone.';recalculate();}});

@@ -20,6 +20,10 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.goto(f'http://127.0.0.1:{server.server_port}/')
     page.wait_for_function("document.querySelector('[data-results]').textContent.startsWith('6 parcels')")
     assert page.get_by_role('button',name='City view').count()==0
+    for site in ['Norden', 'Westen']:
+        pin = page.get_by_role('button', name=site+' microhub', exact=True)
+        assert pin.is_visible()
+        pin.click(trial=True)
     assert page.locator('[data-impact=distance]').inner_text()=='11.94 km'
     assert page.evaluate("document.fonts.ready.then(() => document.fonts.check('700 18px Manrope') && document.fonts.check('400 14px Inter'))")
     if os.getenv('HAMM_TEST_SCREENSHOT'):
@@ -144,6 +148,11 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert 'Friedrich-Ebert-Straße' in page.locator('[data-manifest]').inner_text()
     page.set_viewport_size({'width': 375, 'height': 850})
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    page.get_by_role('button',name='Microhubs & e-bikes').click()
+    for site in ['Norden', 'Westen']:
+        page.get_by_role('button',name=site+' microhub', exact=True).click()
+        assert page.locator('[data-hub-choice]').input_value()==site.lower()
+        page.get_by_role('button',name='Microhubs & e-bikes').click()
     assert not errors, errors
     print('Moving vehicles, camera follow, playback, 3D rendering, hub focus and mobile layout passed.')
     browser.close()

@@ -14,6 +14,20 @@
 .hamm-frame canvas {width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
 .hamm-frame canvas:active {cursor:grabbing}
 .hamm-pins,.vehicle-layer {position:absolute;inset:0;pointer-events:none}
+.microhub-pin {
+  position:absolute;z-index:1;pointer-events:auto;
+  transform:translate(5px,-50%);
+  padding:4px 7px;border:1px solid #7ddcc1;border-radius:6px;
+  background:#102f2d;color:#ddfff2;font-size:.73rem;font-weight:700;
+  box-shadow:0 2px 6px #0009;
+}
+.microhub-pin::before {
+  content:"";position:absolute;top:50%;left:-9px;transform:translateY(-50%);
+  width:6px;height:6px;background:#a0f4dc;border:1px solid #102f2d;border-radius:50%;
+}
+.microhub-pin:is([data-site=norden],[data-site=westen]) {transform:translate(calc(-100% - 5px),-50%)}
+.microhub-pin:is([data-site=norden],[data-site=westen])::before {left:auto;right:-9px}
+.microhub-pin[aria-pressed=true] {background:#a0f4dc;color:#102f2d}
 .hamm-pin,.vehicle-marker {position:absolute;transform:translate(-50%,-50%);pointer-events:auto}
 .hamm-pin {padding:.16rem .35rem;font-size:.78rem;background:#1f3031;border-color:#536b67}
 .vehicle-marker {width:33px;height:33px;padding:5px;display:grid;place-items:center;background:#121e23;border:2px solid var(--vehicle-color);border-radius:50%;box-shadow:0 3px 12px #000b}
