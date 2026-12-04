@@ -13,6 +13,30 @@
     "map": "https://www.openstreetmap.org/way/345711447"
   },
   {
+    "brands": ["GLS", "DPD"],
+    "category": "Locker",
+    "name": "myflexbox · Werler Straße 47",
+    "address": "Werler Straße 47, 59065 Hamm",
+    "position": [7.824181, 51.673802],
+    "source": "https://gegenstand.de/en/locations/hamm/werler-strasse-47"
+  },
+  {
+    "brands": ["GLS", "DPD"],
+    "category": "Locker",
+    "name": "myflexbox · Eschenallee",
+    "address": "Eschenallee 62, 59063 Hamm",
+    "position": [7.83916, 51.670451],
+    "source": "https://gegenstand.de/en/locations/hamm/eschenallee-62"
+  },
+  {
+    "brands": ["GLS", "DPD"],
+    "category": "Locker",
+    "name": "myflexbox · Werler Straße 238–240",
+    "address": "Werler Straße 238–240, 59063 Hamm",
+    "position": [7.834609, 51.661546],
+    "source": "https://gegenstand.de/en/locations/hamm/werler-strasse-238-240"
+  },
+  {
     "brand": "DHL",
     "category": "Warehouse",
     "name": "DHL / Motul warehouse, Hamm-Weetfeld",

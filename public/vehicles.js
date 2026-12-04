@@ -65,13 +65,12 @@ function sample(trip, elapsed) {
 export function createTracking(root, focus, distance) {
   const list=root.querySelector('[data-fleet]');
   const layer=root.querySelector('[data-vehicle-layer]');
-  const follow=root.querySelector('[data-follow]');
   const play=root.querySelector('[data-play]');
   const restart=root.querySelector('[data-restart]');
   const speed=root.querySelector('[data-speed]');
   const timeline=root.querySelector('[data-timeline]');
   const timelineTime=root.querySelector('[data-timeline-time]');
-  let vehicles=[], elapsed=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let vehicles=[], followedId='', elapsed=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   let previous, frame=0, lastFocus=0, projection, mapSize;
   let duration=0;
   const options = () => {
@@ -104,7 +103,7 @@ export function createTracking(root, focus, distance) {
     }
   }
   function setFollow(id,recenter=true) {
-    follow.value=id;
+    followedId=id;
     for (const vehicle of vehicles) {
       const selected=String(vehicle.id===id);
       vehicle.marker.setAttribute('aria-pressed',selected);
@@ -118,7 +117,7 @@ export function createTracking(root, focus, distance) {
     if (!playing) return;
     if (previous!==undefined) elapsed+=Math.min(.1,(now-previous)/1000)*Number(speed.value);
     previous=now;
-    const selected=vehicles.find(vehicle=>vehicle.id===follow.value);
+    const selected=vehicles.find(vehicle=>vehicle.id===followedId);
     if (selected && now-lastFocus>90) {
       focus(sample(selected.trip,elapsed).point,false);
       lastFocus=now;
@@ -132,17 +131,16 @@ export function createTracking(root, focus, distance) {
     options();
     if (!frame && playing && options()>0) frame=requestAnimationFrame(tick);
   }
-  follow.addEventListener('change',()=>setFollow(follow.value));
   play.addEventListener('click',()=>{
     playing=!playing;
     if (playing && elapsed>=options()) elapsed=0;
     start();
   });
-  restart.addEventListener('click',()=>{elapsed=0;setFollow(follow.value);paint();start();});
+  restart.addEventListener('click',()=>{elapsed=0;setFollow(followedId);paint();start();});
   timeline.addEventListener('input',()=>{
     playing=false;
     elapsed=Number(timeline.value)/Number(timeline.max)*duration;
-    setFollow(follow.value,false);
+    setFollow(followedId,false);
     paint();
     start();
   });
@@ -156,7 +154,7 @@ export function createTracking(root, focus, distance) {
       if (key===routeKey) return;
       routeKey=key;
       elapsed=0;
-      follow.replaceChildren(new Option('Follow a vehicle…',''));
+      followedId='';
       layer.replaceChildren();
       list.replaceChildren();
       vehicles=routes.flatMap(({id,name,color,route,returns=[],stops,delay,bike})=>{
@@ -172,7 +170,7 @@ export function createTracking(root, focus, distance) {
         marker.innerHTML=bike
           ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="17" r="3.5"/><circle cx="19" cy="17" r="3.5"/><path d="m5 17 4-8 4 8H5m8 0 3-9h3m-10 1h3"/></svg>'
           : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v10H3z M15 10h3.5l2.5 3v3h-6z"/><circle cx="7" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/></svg>';
-        marker.addEventListener('click',()=>setFollow(follow.value===id?'':id));
+        marker.addEventListener('click',()=>setFollow(followedId===id?'':id));
         layer.append(marker);
         const row=document.createElement('div');
         row.style.setProperty('--vehicle-color',color);
@@ -181,7 +179,7 @@ export function createTracking(root, focus, distance) {
         cardButton.className='vehicle-card-button';
         cardButton.setAttribute('aria-label','Track '+name);
         cardButton.setAttribute('aria-pressed','false');
-        cardButton.addEventListener('click',()=>setFollow(follow.value===id?'':id));
+        cardButton.addEventListener('click',()=>setFollow(followedId===id?'':id));
         const title=document.createElement('strong');
         title.textContent=name;
         const statusLine=document.createElement('span');
@@ -194,7 +192,6 @@ export function createTracking(root, focus, distance) {
         cardButton.append(title,distanceLine,statusLine);
         row.append(cardButton,progress);
         list.append(row);
-        follow.add(new Option(name,id));
         return [{id,trip,marker,cardButton,statusLine,distanceLine,progress}];
       });
       duration=Math.max(0,...vehicles.map(({trip})=>trip.time));

@@ -20,11 +20,12 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.goto(f'http://127.0.0.1:{server.server_port}/')
     page.wait_for_function("document.querySelector('[data-results]').textContent.startsWith('6 parcels')")
     assert page.get_by_role('button',name='City view').count()==0
+    assert page.locator('#carriers, a[href="#carriers"]').count()==0
+    assert page.locator('[data-scenario] option[value="door"]').count()==0
     for site in ['Norden', 'Westen']:
         pin = page.get_by_role('button', name=site+' microhub', exact=True)
-        assert pin.is_visible()
-        pin.click(trial=True)
-    assert page.locator('[data-impact=distance]').inner_text()=='11.94 km'
+        assert not pin.is_visible()
+    assert page.locator('[data-impact=distance]').inner_text()=='31.57 km'
     assert page.evaluate("document.fonts.ready.then(() => document.fonts.check('700 18px Manrope') && document.fonts.check('400 14px Inter'))")
     if os.getenv('HAMM_TEST_SCREENSHOT'):
         page.screenshot(path=os.environ['HAMM_TEST_SCREENSHOT'])
@@ -35,13 +36,11 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.locator('canvas').click(position={'x': 6, 'y': 6})
     assert 'inside Hamm' in page.locator('[data-map-status]').inner_text()
     page.locator('[data-mode]').select_option('inspect')
-    page.locator('[data-scenario]').select_option('door')
     assert 'Hamm Hbf' not in page.locator('[data-stops]').inner_text()
     page.locator('[data-scenario]').select_option('independent')
     separate = page.locator('[data-stops]').inner_text()
-    assert 'Amazon Depot' in separate and 'Hermes Depot' in separate
+    assert all(brand+' Depot' in separate for brand in ['Amazon', 'Hermes', 'GLS', 'DPD'])
     page.get_by_role('button',name='Track Hermes van').click()
-    assert page.locator('[data-follow]').input_value()=='Hermes'
     assert page.get_by_role('button',name='Follow Hermes van').get_attribute('aria-pressed') == 'true'
     page.wait_for_function("document.querySelector('[data-fleet]').textContent.includes('0.2 km')", timeout=10000)
     if page.get_by_role('button',name='Pause').is_visible():
@@ -50,7 +49,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.wait_for_timeout(350)
     assert page.locator('[data-fleet]').inner_text()==fleet
     page.get_by_role('slider',name='Simulated time').press('End')
-    assert page.locator('[data-fleet]').inner_text().count('Back at depot')==2
+    assert page.locator('[data-fleet]').inner_text().count('Back at depot')==4
     assert page.get_by_role('button',name='Replay').is_visible()
     page.get_by_role('slider',name='Simulated time').press('Home')
     assert '00:00 /' in page.locator('[data-timeline-time]').inner_text()
@@ -60,8 +59,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.locator('[data-fee]').fill('0')
     page.get_by_role('button', name='Clear parcels').click()
     page.locator('[data-street]').fill('Bahnhofstraße')
-    page.get_by_role('checkbox',name='Collect a return Pick it up at the delivery stop.').check()
-    page.get_by_role('button',name='Add street parcel').click()
+    page.get_by_role('checkbox',name='Collect a return',exact=True).check()
+    page.get_by_role('button',name='Add parcel',exact=True).click()
     assert 'Amazon at Bahnhofstraße' in page.locator('[data-manifest]').inner_text()
     assert '1 return' in page.locator('[data-manifest-count]').inner_text()
     assert 'Parcel' in page.locator('[data-stops]').inner_text() and '+ 1 return' in page.locator('[data-stops]').inner_text()
@@ -71,10 +70,14 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.locator('[data-impact=distance]').inner_text() == distance_with_return
     page.get_by_role('button',name='Undo').click()
     assert '1 return' in page.locator('[data-manifest-count]').inner_text()
-    page.locator('[data-parcel-carrier]').select_option('Hermes')
-    page.locator('[data-street]').fill('Münsterstraße')
-    page.get_by_role('button',name='Add street parcel').click()
-    assert 'Hermes at Münsterstraße' in page.locator('[data-manifest]').inner_text()
+    for brand, street in [('Hermes','Münsterstraße'), ('GLS','Werler Straße'), ('DPD','Weststraße')]:
+        page.locator('[data-parcel-carrier]').select_option(brand)
+        page.locator('[data-street]').fill(street)
+        page.get_by_role('button',name='Add parcel',exact=True).click()
+        assert f'{brand} at {street}' in page.locator('[data-manifest]').inner_text()
+        assert page.get_by_role('button',name='Track '+brand+' van').is_visible()
+    assert page.locator('[data-comparison]').get_by_role('rowheader',name='GLS alone').count()==1
+    assert page.locator('[data-comparison]').get_by_role('rowheader',name='DPD alone').count()==1
     if page.get_by_role('button',name='3D buildings').get_attribute('aria-pressed')=='true':
         page.get_by_role('button',name='3D buildings').click()
     page.get_by_role('button',name='3D buildings').click()
@@ -90,15 +93,6 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.locator('[data-hub]').select_option(label='DHL Zustellbasis Hamm-Uentrop')
     assert 'Hamm-Uentrop' in page.locator('[data-map-status]').inner_text()
     assert page.locator('[data-map-place]').inner_text()=='Hamm'
-    page.locator('#carrier-brand').select_option('Hermes')
-    assert page.get_by_role('heading', name='Hermes Logistik-Center Greven').count()==0
-    assert not page.get_by_role('heading', name='DHL Zustellbasis Hamm-Uentrop').is_visible()
-    page.locator('#carrier-brand').select_option('DHL')
-    page.locator('#carrier-kind').select_option('Depot')
-    uentrop = page.locator('#carrier-list li').filter(has_text='Hamm-Uentrop')
-    uentrop.get_by_role('button', name='Show on Hamm map').click()
-    assert 'K’Park-Straße 18' in page.locator('[data-map-status]').inner_text()
-    assert page.locator('#carrier-layer').is_checked()
     assert page.locator('[data-mode]').input_value() == 'inspect'
     page.get_by_role('button',name='Reset example').click()
     page.get_by_role('button',name='Microhubs & e-bikes').click()
@@ -108,8 +102,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert 'Unloading at Hamm Hbf' in page.locator('[data-stops]').inner_text()
     assert 'Unloading at Heessen' in page.locator('[data-stops]').inner_text()
     assert 'Waiting for the feeder van' in page.locator('[data-fleet]').inner_text()
-    assert 'Heessen cargo e-bike' in page.locator('[data-follow]').inner_text()
-    print(page.locator('[data-savings]').inner_text())
+    assert page.get_by_role('button',name='Track Heessen cargo e-bike').is_visible()
     assert page.locator('[data-hub-choice]').count()==0
     for site in ['Hamm Hbf', 'Heessen', 'Norden', 'Westen']:
         assert page.get_by_role('button',name=site+' microhub',exact=True).is_visible()
@@ -127,14 +120,13 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
         assert stops.index(shared_shop)<stops.index('Unloading at '+site)
     assert stops.index('Collecting at Amtsstraße 72')<stops.index('Unloading at Heessen')
     page.locator('[data-street]').fill('Werler Straße')
-    page.get_by_role('button',name='Add street parcel').click()
+    page.get_by_role('button',name='Add parcel',exact=True).click()
     assert 'Delivering by van' in page.locator('[data-stops]').inner_text()
     page.get_by_role('button',name='Reset example').click()
     for pickup in ['school', 'office']:
         page.locator('[data-scenario]').select_option(pickup)
         assert '0 of 6' not in page.locator('[data-pickup-summary]').inner_text()
         assert 'coordinated doorstep' in page.locator('[data-comparison-caption]').inner_text()
-        print(pickup, page.locator('[data-pickup-summary]').inner_text(), page.locator('.impact-summary').inner_text())
         page.locator('[data-detour]').fill('100')
         assert page.locator('[data-emissions-label]').inner_text()=='Additional tailpipe CO₂'
         page.locator('[data-detour]').fill('0')
@@ -148,7 +140,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     for index, street in enumerate(streets):
         page.locator('[data-parcel-carrier]').select_option('Amazon' if index % 2 else 'Hermes')
         page.locator('[data-street]').fill(street)
-        page.get_by_role('button',name='Add street parcel').click()
+        page.get_by_role('button',name='Add parcel',exact=True).click()
     page.locator('[data-scenario]').select_option('shared')
     assert '13 parcels' in page.locator('[data-results]').inner_text()
     assert '13 stops' in page.locator('[data-results]').inner_text()
