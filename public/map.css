@@ -12,6 +12,8 @@
 .vehicle-marker[aria-pressed=true] {background:#234141;border-color:var(--vehicle-color);box-shadow:0 0 0 4px #0f191ac7}
 .map-search {position:absolute;left:20px;top:20px;display:flex;flex-wrap:wrap;max-width:calc(100% - 40px);gap:8px;z-index:2}
 .map-search select {max-width:min(280px,100%);text-overflow:ellipsis;padding:.62rem .85rem;background:#17262bf7;border-color:#536468;box-shadow:0 4px 12px #08111355;font-size:.86rem}
+.map-search .microhub-shortcut {padding:.56rem .8rem;background:#204043f5;border-color:#73bbae;color:#c3ffef;font-size:.85rem;font-weight:650;box-shadow:0 4px 12px #08111355}
+.map-search .microhub-shortcut[aria-pressed=true] {background:#9be7d5;color:#142a27}
 .map-tools {position:absolute;right:19px;bottom:38px;display:grid;gap:10px;z-index:2}
 .map-tool-group {display:grid;overflow:hidden;border:1px solid #536468;border-radius:9px;box-shadow:0 4px 12px #08111355;background:#17262bf7}
 .map-tools button {min-width:52px;min-height:38px;padding:.36rem;border:0;border-radius:0;background:transparent;font-size:.82rem;font-weight:650}

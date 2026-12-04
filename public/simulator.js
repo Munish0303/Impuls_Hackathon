@@ -353,6 +353,7 @@ const {geoMercator} = window.d3;
       const {depot,school,parcels}=state;
       const view=form.scenario.value;
       const useHubs=view==='microhubs';
+      root.querySelector('[data-show-microhubs]').setAttribute('aria-pressed',String(useHubs));
       const all=new Set([depot,school,station,...parcels.map(parcel=>parcel.id)]);
       const selectedHubs=hubs.filter(hub=>form['hub-choice'].value==='all'||form['hub-choice'].value===hub.id);
       if (useHubs) for (const hub of selectedHubs) {all.add(hub.node);all.add(hub.shopNode);}
@@ -594,6 +595,16 @@ const {geoMercator} = window.d3;
     });
     form.scenario.addEventListener('change',recalculate);
     form.radius.addEventListener('change',recalculate);
+    root.querySelector('[data-show-microhubs]').addEventListener('click',()=>{
+      tracking.stopFollowing();
+      form.scenario.value='microhubs';
+      form['hub-choice'].value='all';
+      center=[7.8185,51.6915];
+      zoom=3.1;
+      activeDistrict='';
+      mapPlace.textContent='Hamm';
+      recalculate();
+    });
     form['hub-choice'].addEventListener('change',recalculate);
     form.manifest.addEventListener('change',event=>{
       const index=Number(event.target.dataset.returnIndex);

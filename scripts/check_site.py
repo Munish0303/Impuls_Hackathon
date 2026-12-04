@@ -83,7 +83,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.locator('#carrier-layer').is_checked()
     assert page.locator('[data-mode]').input_value() == 'inspect'
     page.get_by_role('button',name='Reset example').click()
-    page.locator('[data-scenario]').select_option('microhubs')
+    page.get_by_role('button',name='Microhubs & e-bikes').click()
+    assert page.get_by_role('button',name='Follow Hamm Hbf cargo e-bike').is_visible()
+    assert page.get_by_role('button',name='Follow Heessen cargo e-bike').is_visible()
     assert '6 by e-bike' in page.locator('[data-hub-summary]').inner_text()
     assert 'Unloading at Hamm Hbf' in page.locator('[data-stops]').inner_text()
     assert 'Unloading at Heessen' in page.locator('[data-stops]').inner_text()

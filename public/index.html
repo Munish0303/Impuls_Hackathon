@@ -28,6 +28,7 @@
     <div class="map-search">
       <select aria-label="Find a district or landmark"></select>
       <select data-hub aria-label="Find a DHL or Hermes facility"><option value="">DHL / Hermes hubs</option></select>
+      <button type="button" class="microhub-shortcut" data-show-microhubs aria-pressed="false">Microhubs &amp; e-bikes</button>
     </div>
     <div class="map-tools" aria-label="Map controls">
       <div class="map-tool-group">
@@ -68,7 +69,7 @@
         <label>Candidate microhubs<select data-hub-choice><option value="all">Hamm Hbf + Heessen</option><option value="mitte">Hamm Hbf only</option><option value="heessen">Heessen only</option></select></label>
         <p data-hub-summary class="text-small" role="status"></p>
         <div data-hub-sites class="pilot-sites"></div>
-        <p class="text-small text-muted">Amber dashed line: feeder van. Solid lines: cargo e-bikes. These are candidate sites.</p>
+        <p class="text-small text-muted">Amber dashed line: feeder van. Solid teal and blue lines: cargo e-bikes. The bikes wait at the proposed hubs until the van unloads.</p>
       </div>
     </section>
     <section class="panel-section">
