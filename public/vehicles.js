@@ -1,6 +1,12 @@
-const pace = 32_000/3600;
-const stopSeconds = 20;
-const returnSeconds = 15;
+export const pace = 32_000/3600;
+export const stopSeconds = 20;
+export const returnSeconds = 15;
+const speeds = {van:pace,bike:18_000/3600,person:20_000/3600};
+const statusText = {
+  van:{returning:'Returning to depot',done:'Back at depot'},
+  bike:{returning:'Returning to microhub',done:'Back at microhub'},
+  person:{returning:'Taking the parcel home',done:'Parcel collected'},
+};
 const km = meters => (meters/1000).toFixed(1)+' km';
 function clock(seconds) {
   const total=Math.floor(seconds);
@@ -9,14 +15,14 @@ function clock(seconds) {
   return total>=3600?Math.floor(total/3600)+':'+minutes+':'+remainder:minutes+':'+remainder;
 }
 
-function itinerary(route, returns, distance, {stops=[],delay=0,bike=false}) {
-  const stages=[];
+function itinerary(route, returns, distance, {stops=[],delay=0,kind='van',waitLabel='Waiting for the feeder van'}) {
+  const stages=[], handoffs=[];
   let time=0, meters=0;
-  const speed=bike?18_000/3600:pace;
+  const speed=speeds[kind];
   if (delay && route.lines[0]?.length) {
     const point=route.lines[0][0];
     time=delay;
-    stages.push({time,meters,from:point,to:point,label:'Waiting for the feeder van'});
+    stages.push({time,meters,from:point,to:point,label:waitLabel});
   }
   for (const [leg,line] of route.lines.entries()) {
     for (let i=1;i<line.length;i++) {
@@ -36,14 +42,15 @@ function itinerary(route, returns, distance, {stops=[],delay=0,bike=false}) {
         time+=returnSeconds*collected;
         stages.push({time,meters,from:to,to,leg,moving:false,returns:collected});
       }
+      handoffs[leg]=time;
     }
   }
-  return {stages,time,meters,bike};
+  return {stages,time,meters,kind,handoffs};
 }
 
 function sample(trip, elapsed) {
   if (!trip.stages.length) return null;
-  if (elapsed>=trip.time) return {point:trip.stages.at(-1).to,meters:trip.meters,status:trip.bike?'Back at microhub':'Back at depot'};
+  if (elapsed>=trip.time) return {point:trip.stages.at(-1).to,meters:trip.meters,status:statusText[trip.kind].done};
   let low=0,high=trip.stages.length-1;
   while (low<high) {
     const mid=(low+high)>>1;
@@ -57,7 +64,7 @@ function sample(trip, elapsed) {
   return {
     point:stage.from.map((value,i)=>value+(stage.to[i]-value)*fraction),
     meters:startMeters+(stage.meters-startMeters)*fraction,
-    status:stage.moving?(stage.leg===trip.returnLeg?(trip.bike?'Returning to microhub':'Returning to depot'):'To stop '+(stage.leg+1)):
+    status:stage.moving?(stage.leg===trip.returnLeg?statusText[trip.kind].returning:'To stop '+(stage.leg+1)):
       stage.label || (stage.returns?'Collecting '+stage.returns+(stage.returns===1?' return':' returns'):'Delivering at stop '+(stage.leg+1)),
   };
 }
@@ -149,30 +156,43 @@ export function createTracking(root, focus, distance) {
     stopFollowing:()=>setFollow(''),
     project(project,width,height) {projection=project;mapSize=[width,height];paint();},
     setRoutes(routes) {
-      const key=JSON.stringify(routes.map(({id,route,returns,stops,delay})=>
-        [id,route.order,returns,stops?.map(({label,seconds,returns})=>[label,seconds,returns]),delay]));
+      const key=JSON.stringify(routes.map(({id,name,route,returns,stops,delay,after})=>
+        [id,name,route.order,returns,stops?.map(({label,seconds,returns})=>[label,seconds,returns]),delay,after]));
       if (key===routeKey) return;
       routeKey=key;
       elapsed=0;
       followedId='';
       layer.replaceChildren();
       list.replaceChildren();
-      vehicles=routes.flatMap(({id,name,color,route,returns=[],stops,delay,bike})=>{
-        const trip=itinerary(route,returns,distance,{stops,delay,bike});
+      // Trips that start after another vehicle's handover (a recipient
+      // collecting from a school, office or Paketstation) need that
+      // vehicle's timing first.
+      const trips=new Map();
+      for (const pass of [false,true]) for (const {id,route,returns=[],stops,delay,bike,kind,after,waitLabel} of routes) {
+        if (Boolean(after)!==pass) continue;
+        const start=after?trips.get(after.id)?.handoffs[after.stop] ?? 0:delay;
+        trips.set(id,itinerary(route,returns,distance,{stops,delay:start,kind:kind || (bike?'bike':'van'),waitLabel}));
+      }
+      vehicles=routes.flatMap(({id,name,color,route})=>{
+        const trip=trips.get(id);
         if (!trip.time) return [];
         trip.returnLeg=route.lines.length-1;
         const marker=document.createElement('button');
         marker.type='button';
         marker.className='vehicle-marker';
+        marker.dataset.kind=trip.kind;
         marker.style.setProperty('--vehicle-color',color);
         marker.setAttribute('aria-label','Follow '+name);
         marker.setAttribute('aria-pressed','false');
-        marker.innerHTML=bike
+        marker.innerHTML=trip.kind==='person'
+          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.6"/><path d="M12 8v7m0 0-3.5 6M12 15l3.5 6M7 11.5h10"/></svg>'
+          : trip.kind==='bike'
           ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="17" r="3.5"/><circle cx="19" cy="17" r="3.5"/><path d="m5 17 4-8 4 8H5m8 0 3-9h3m-10 1h3"/></svg>'
           : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v10H3z M15 10h3.5l2.5 3v3h-6z"/><circle cx="7" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/></svg>';
         marker.addEventListener('click',()=>setFollow(followedId===id?'':id));
         layer.append(marker);
         const row=document.createElement('div');
+        row.dataset.kind=trip.kind;
         row.style.setProperty('--vehicle-color',color);
         const cardButton=document.createElement('button');
         cardButton.type='button';

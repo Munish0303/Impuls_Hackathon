@@ -270,7 +270,11 @@
 .panel-section :is(label, button, select, input) { font-size: .875rem; }
 [data-address-form] { display: grid; grid-template-columns: minmax(85px, .75fr) minmax(0, 1.25fr); gap: 10px; }
 [data-address-form] input[type=text] { width: 100%; }
-[data-address-form] :is(button, .return-option) { grid-column: 1 / -1; }
+[data-address-form] > :is(button, .return-option, .parcel-actions) { grid-column: 1 / -1; }
+.parcel-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+[data-pick-map][aria-pressed=true] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
+[data-address-form] .optional { color: var(--muted-foreground); font-weight: 400; }
+.hamm-frame canvas.picking, .hamm-frame canvas.picking:active { cursor: crosshair; }
 .return-option { width: fit-content; cursor: pointer; }
 [data-parcel-status] { color: var(--muted-foreground); font-size: .875rem; }
 
@@ -337,7 +341,7 @@ summary { color: var(--primary); cursor: pointer; font-size: .875rem; font-weigh
 .parcel-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: .875rem; }
 .parcel-manifest[open] .parcel-list { margin-top: 8px; max-height: 235px; overflow: auto; }
 .parcel-list:empty::after { content: "No parcels added yet."; color: var(--muted-foreground); }
-.parcel-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: .4rem .55rem; border-radius: 6px; background: var(--muted); }
+.parcel-list li { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 4px 10px; padding: .4rem .55rem; border-radius: 6px; background: var(--muted); }
 .parcel-list label { flex: none; cursor: pointer; }
 .pilot-sites { display: grid; gap: 7px; }
 .pilot-sites article { display: grid; gap: 5px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--muted); }
@@ -373,3 +377,6 @@ summary { color: var(--primary); cursor: pointer; font-size: .875rem; font-weigh
   .impact-summary > div:nth-child(3) { border: 0; padding-left: 0; }
   .impact-summary dd { font-size: 1.5rem; }
 }
+
+.vehicle-marker[data-kind=person] { width: 25px; height: 25px; padding: 3px; }
+.fleet > div[data-kind=person] .vehicle-card-button { padding-block: 3px; }

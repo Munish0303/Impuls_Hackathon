@@ -28,6 +28,14 @@ The Technisches Rathaus on Gustav-Heinemann-Straße 10 is a centrally located of
 
 A University of Washington pilot tested a shared locker in Seattle’s 62-storey municipal office tower. Its reported 78% reduction concerned delivery time inside that building. Only one locker-only round qualified for the time comparison. The study supports measuring unloading, walking and handoff time separately. Its percentage would be a poor forecast for a Hamm van route or citywide emissions. [Urban Freight Lab pilot report, pp. 14–15](https://www.urbanfreightlab.com/wp-content/uploads/2023/04/Final-50-Feet-Common-Carrier-Locker-Pilot-Report.pdf#page=15)
 
+## Hamm Hbf Paketstation for missed deliveries
+
+A carrier-neutral Paketstation at Willy-Brandt-Platz would give the van somewhere to leave a parcel when nobody answers the door. In **Hbf Paketstation (missed deliveries)**, the van tries every doorstep as usual. A parcel marked *not home* stays on board and goes into the locker later in the same round. Parcels whose recipients chose station pickup go straight into the locker. The baseline is the same doorstep round plus a second attempt that succeeds. By default the second attempt joins the next day's round and costs the average doorstep kilometres per stop. Choose *Dedicated second run* for the upper bound.
+
+The playback shows the failed attempts, the locker stop, and each recipient taking the parcel home from Hamm Hbf after the van has loaded it. Office, school and Hamm Hbf collection show the same recipient trips from their handover points. Those trips count as extra driving only through the *extra recipient driving* setting, because a commuter who passes the station or works at the office would make the trip anyway.
+
+Locker rent, carrier agreements and the share of recipients who actually collect within the storage period are outside the model. Use the Paketstation cost field to test a per-parcel fee.
+
 ## Reading the simulation
 
 For the same six example parcels and zero extra recipient driving, the following are modeled savings against one coordinator delivering the same parcels to their doors. Small changes in which households opt in can remove an entire van stop or leave the driver visiting the same building anyway.
@@ -36,8 +44,13 @@ For the same six example parcels and zero extra recipient driving, the following
 |---|---:|---:|---:|---:|---:|
 | School | 2 | 1.06 km | €0.69 | 0.26 kg | 2.3 minutes |
 | Office | 3 | 2.54 km | €1.65 | 0.61 kg | 5.4 minutes |
+| Hamm Hbf | 2 | 0.54 km | €0.35 | 0.13 kg | 1.3 minutes |
+| School + Hamm Hbf | 4 | 1.60 km | €1.04 | 0.39 kg | 3.7 minutes |
+| Hbf Paketstation¹ | 4 | 6.54 km | €4.25 | 1.58 kg | 13.3 minutes |
 
-Recipient travel can reverse the result. For example, at an illustrative **0.18 kg CO₂ per extra car-km**, the school example loses its emissions benefit after about **1.4 additional car-km in total** across the two collections. The office example breaks even at roughly **3.4 additional car-km** across three. These are sensitivity calculations using rounded totals. Count only the additional distance caused by collection, including the return leg of a dedicated journey. Also count any commute that switches from walking to driving. Niemeijer and Buijs combine delivery routing with observed pickup travel choices and identify this tradeoff explicitly. [Original research, 2023](https://doi.org/10.1016/j.rser.2023.113630)
+¹ Two parcels after a missed delivery and two by choice, compared with doorstep delivery plus second attempts in the next round. With a dedicated second run, the saving rises to 12.48 km, €8.11, 3.01 kg and 24.4 minutes.
+
+Recipient travel can reverse the result. At the app's car assumptions (6 L/100 km × 2.31 kg CO₂/L ≈ **0.139 kg CO₂ per extra car-km**), the school example loses its emissions benefit after about **1.8 additional car-km in total** across the two collections. The office example breaks even at roughly **4.4 additional car-km** across three, and the Paketstation example at about **11 car-km** across four. These are sensitivity calculations using rounded totals. Count only the additional distance caused by collection, including the return leg of a dedicated journey. Also count any commute that switches from walking to driving. Niemeijer and Buijs combine delivery routing with observed pickup travel choices and identify this tradeoff explicitly. [Original research, 2023](https://doi.org/10.1016/j.rser.2023.113630)
 
 ## What to measure before choosing a site
 

@@ -36,6 +36,17 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.locator('canvas').click(position={'x': 6, 'y': 6})
     assert 'inside Hamm' in page.locator('[data-map-status]').inner_text()
     page.locator('[data-mode]').select_option('inspect')
+    assert page.get_by_role('button',name='Pick on map').get_attribute('aria-pressed')=='false'
+    page.get_by_role('button',name='Add parcel',exact=True).click()
+    assert page.get_by_role('button',name='Stop picking').get_attribute('aria-pressed')=='true'
+    assert page.locator('[data-mode]').input_value()=='parcel'
+    box = page.locator('canvas').bounding_box()
+    page.locator('canvas').click(position={'x': box['width']*.55, 'y': box['height']*.55})
+    assert '7 deliveries' in page.locator('[data-manifest-count]').inner_text()
+    page.keyboard.press('Escape')
+    assert page.locator('[data-mode]').input_value()=='inspect'
+    page.get_by_role('button',name='Undo').click()
+    assert '6 deliveries' in page.locator('[data-manifest-count]').inner_text()
     assert 'Hamm Hbf' not in page.locator('[data-stops]').inner_text()
     page.locator('[data-scenario]').select_option('independent')
     separate = page.locator('[data-stops]').inner_text()
@@ -130,6 +141,30 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
         page.locator('[data-detour]').fill('100')
         assert page.locator('[data-emissions-label]').inner_text()=='Additional tailpipe CO₂'
         page.locator('[data-detour]').fill('0')
+    page.locator('[data-scenario]').select_option('office')
+    assert page.get_by_role('button',name='Follow Recipient · parcel 1').count()==1
+    page.get_by_role('slider',name='Simulated time').press('End')
+    assert 'Parcel collected' in page.locator('[data-fleet]').inner_text()
+    for station_view in ['station', 'combined']:
+        page.locator('[data-scenario]').select_option(station_view)
+        assert 'coordinated doorstep' in page.locator('[data-comparison-caption]').inner_text()
+        assert page.locator('[data-impact=distance]').inner_text()!='31.57 km'
+    page.locator('[data-scenario]').select_option('paketstation')
+    assert '2 after a missed delivery' in page.locator('[data-pickup-summary]').inner_text()
+    assert 'Parcel 2 · not home' in page.locator('[data-stops]').inner_text()
+    stops = page.locator('[data-stops]').inner_text().split(' → ')
+    locker = next(i for i, stop in enumerate(stops) if stop.startswith('Hbf Paketstation'))
+    assert all(stops.index(f'Parcel {n} · not home') < locker for n in [2, 4])
+    assert page.locator('[data-impact=distance]').inner_text()=='6.54 km'
+    page.locator('[data-retry]').select_option('dedicated')
+    assert page.locator('[data-impact=distance]').inner_text()=='12.48 km'
+    page.locator('[data-retry]').select_option('next')
+    page.locator('[data-detour]').fill('3')
+    assert page.locator('[data-distance-label]').inner_text()=='Additional total distance'
+    page.locator('[data-detour]').fill('0')
+    page.get_by_role('checkbox',name='Recipient not home for parcel 2').uncheck()
+    assert '1 after a missed delivery' in page.locator('[data-pickup-summary]').inner_text()
+    page.get_by_role('button',name='Undo').click()
     page.locator('[data-scenario]').select_option('microhubs')
     page.get_by_role('button',name='Clear parcels').click()
     streets = [
