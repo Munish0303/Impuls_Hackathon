@@ -44,8 +44,17 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.locator('[data-fee]').fill('0')
     page.get_by_role('button', name='Clear parcels').click()
     page.locator('[data-street]').fill('Bahnhofstraße')
+    page.get_by_role('checkbox',name='Collect a return Pick it up at the delivery stop.').check()
     page.get_by_role('button',name='Add street parcel').click()
     assert 'Amazon at Bahnhofstraße' in page.locator('[data-manifest]').inner_text()
+    assert '1 return' in page.locator('[data-manifest-count]').inner_text()
+    assert 'Parcel' in page.locator('[data-stops]').inner_text() and '+ 1 return' in page.locator('[data-stops]').inner_text()
+    distance_with_return = page.locator('[data-impact=distance]').inner_text()
+    page.get_by_role('checkbox',name='Collect a return for parcel 1').uncheck()
+    assert 'return' not in page.locator('[data-manifest-count]').inner_text()
+    assert page.locator('[data-impact=distance]').inner_text() == distance_with_return
+    page.get_by_role('button',name='Undo').click()
+    assert '1 return' in page.locator('[data-manifest-count]').inner_text()
     page.locator('[data-parcel-carrier]').select_option('Hermes')
     page.locator('[data-street]').fill('Münsterstraße')
     page.get_by_role('button',name='Add street parcel').click()
@@ -73,6 +82,21 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert 'K’Park-Straße 18' in page.locator('[data-map-status]').inner_text()
     assert page.locator('#carrier-layer').is_checked()
     assert page.locator('[data-mode]').input_value() == 'inspect'
+    page.get_by_role('button',name='Clear parcels').click()
+    streets = [
+        'Bahnhofstraße', 'Münsterstraße', 'Radbodstraße', 'Weststraße', 'Werler Straße',
+        'Heessener Straße', 'Hafenstraße', 'Dortmunder Straße', 'Caldenhofer Weg',
+        'Ostenallee', 'Römerstraße', 'Bockumer Weg', 'Friedrich-Ebert-Straße',
+    ]
+    for index, street in enumerate(streets):
+        page.locator('[data-parcel-carrier]').select_option('Amazon' if index % 2 else 'Hermes')
+        page.locator('[data-street]').fill(street)
+        page.get_by_role('button',name='Add street parcel').click()
+    page.locator('[data-scenario]').select_option('shared')
+    assert '13 parcels' in page.locator('[data-results]').inner_text()
+    assert '13 stops' in page.locator('[data-results]').inner_text()
+    assert page.locator('[data-stops]').inner_text().endswith('→ Depot')
+    assert 'Friedrich-Ebert-Straße' in page.locator('[data-manifest]').inner_text()
     page.set_viewport_size({'width': 375, 'height': 850})
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     assert not errors, errors

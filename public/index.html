@@ -48,7 +48,7 @@
   </div>
   <aside class="control-panel" aria-label="Simulation controls">
     <section class="panel-section">
-      <h2>Vehicle tracking</h2>
+      <div class="panel-title"><span class="panel-icon" aria-hidden="true">⌁</span><h2>Vehicle tracking</h2></div>
       <label for="scenario">Route scenario<select id="scenario" aria-label="Route to display" data-scenario>
         <option value="shared">Shared coordinator</option><option value="independent">Amazon + Hermes separately</option>
         <option value="combined">School + Hamm Hbf</option><option value="station">Hamm Hbf only</option>
@@ -65,11 +65,12 @@
       <p data-route-legend class="text-small" hidden><span class="amazon-key">Amazon · solid</span> <span class="hermes-key">Hermes · dashed</span></p>
     </section>
     <section class="panel-section">
-      <h2>Parcels</h2>
+      <div class="panel-title"><span class="panel-icon" aria-hidden="true">◇</span><h2>Parcels</h2><span class="manifest-count" data-manifest-count></span></div>
       <form data-address-form>
         <label>Carrier<select data-parcel-carrier><option>Amazon</option><option>Hermes</option></select></label>
         <label>Destination street<input data-street list="hamm-streets" type="text" placeholder="e.g. Bahnhofstraße" required></label>
         <datalist id="hamm-streets"></datalist>
+        <label class="form-check return-option"><input data-return-pickup type="checkbox"><span><strong>Collect a return</strong><small>Pick it up at the delivery stop.</small></span></label>
         <button type="submit" class="primary">Add street parcel</button>
       </form>
       <p aria-live="polite" data-map-status></p>
@@ -82,12 +83,12 @@
           <label>School pickup radius<select data-radius><option value="400">400 m</option><option value="800" selected>800 m</option><option value="1200">1.2 km</option><option value="1600">1.6 km</option></select></label>
           <label class="form-check"><input id="carrier-layer" type="checkbox"> Show carrier locations</label>
           <div class="viz-row"><button type="button" data-undo>Undo</button><button type="button" data-clear>Clear parcels</button><button type="button" data-demo>Reset example</button></div>
-          <p data-manifest class="text-small"></p>
+          <ul data-manifest class="parcel-list" aria-label="Parcels and return pickups"></ul>
         </div>
       </details>
     </section>
     <section class="panel-section" aria-labelledby="comparison-heading">
-      <h2 id="comparison-heading">Route comparison</h2>
+      <div class="panel-title"><span class="panel-icon" aria-hidden="true">↘</span><h2 id="comparison-heading">Route comparison</h2></div>
       <p class="comparison-caption">Shared route vs. separate vans</p>
       <dl class="impact-summary">
         <div><dt>Distance saved</dt><dd data-impact="distance">—</dd></div>

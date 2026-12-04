@@ -1,8 +1,9 @@
 const pace = 32_000/3600;
 const stopSeconds = 20;
+const returnSeconds = 15;
 const km = meters => (meters/1000).toFixed(1)+' km';
 
-function itinerary(route, distance) {
+function itinerary(route, returns, distance) {
   const stages=[];
   let time=0, meters=0;
   for (const [leg,line] of route.lines.entries()) {
@@ -17,6 +18,10 @@ function itinerary(route, distance) {
       time+=stopSeconds;
       const to=line.at(-1);
       stages.push({time,meters,from:to,to,leg,moving:false});
+      if (returns[leg]) {
+        time+=returnSeconds*returns[leg];
+        stages.push({time,meters,from:to,to,leg,moving:false,returns:returns[leg]});
+      }
     }
   }
   return {stages,time,meters};
@@ -38,7 +43,8 @@ function sample(trip, elapsed) {
   return {
     point:stage.from.map((value,i)=>value+(stage.to[i]-value)*fraction),
     meters:startMeters+(stage.meters-startMeters)*fraction,
-    status:stage.moving?(stage.leg===trip.returnLeg?'Returning to depot':'To stop '+(stage.leg+1)):'Delivering at stop '+(stage.leg+1),
+    status:stage.moving?(stage.leg===trip.returnLeg?'Returning to depot':'To stop '+(stage.leg+1)):
+      stage.returns?'Collecting '+stage.returns+(stage.returns===1?' return':' returns'):'Delivering at stop '+(stage.leg+1),
   };
 }
 
@@ -59,7 +65,7 @@ export function createTracking(root, focus, distance) {
   };
   function paint() {
     if (!projection) return;
-    for (const {trip,marker,readout} of vehicles) {
+    for (const {trip,marker,readout,progress} of vehicles) {
       const position=sample(trip,elapsed);
       if (!position) {marker.hidden=true;continue;}
       const [x,y]=projection(position.point);
@@ -68,6 +74,7 @@ export function createTracking(root, focus, distance) {
       marker.style.top=y+'px';
       const status=position.status+' · '+km(position.meters)+' / '+km(trip.meters);
       if (readout.textContent!==status) readout.textContent=status;
+      progress.value=Math.min(100,elapsed/trip.time*100);
     }
   }
   function setFollow(id) {
@@ -107,15 +114,15 @@ export function createTracking(root, focus, distance) {
     stopFollowing:()=>setFollow(''),
     project(project,width,height) {projection=project;mapSize=[width,height];paint();},
     setRoutes(routes) {
-      const key=JSON.stringify(routes.map(({id,route})=>[id,route.order]));
+      const key=JSON.stringify(routes.map(({id,route,returns})=>[id,route.order,returns]));
       if (key===routeKey) return;
       routeKey=key;
       elapsed=0;
       follow.replaceChildren(new Option('Follow a vehicle…',''));
       layer.replaceChildren();
       list.replaceChildren();
-      vehicles=routes.flatMap(({id,name,color,route})=>{
-        const trip=itinerary(route,distance);
+      vehicles=routes.flatMap(({id,name,color,route,returns})=>{
+        const trip=itinerary(route,returns,distance);
         if (!trip.time) return [];
         trip.returnLeg=route.lines.length-1;
         const marker=document.createElement('button');
@@ -128,14 +135,17 @@ export function createTracking(root, focus, distance) {
         marker.addEventListener('click',()=>setFollow(follow.value===id?'':id));
         layer.append(marker);
         const row=document.createElement('div');
+        row.style.setProperty('--vehicle-color',color);
         const title=document.createElement('strong');
         title.textContent=name;
-        title.style.setProperty('--vehicle-color',color);
         const readout=document.createElement('span');
-        row.append(title,readout);
+        const progress=document.createElement('progress');
+        progress.max=100;
+        progress.setAttribute('aria-label',name+' route progress');
+        row.append(title,readout,progress);
         list.append(row);
         follow.add(new Option(name,id));
-        return [{id,trip,marker,readout}];
+        return [{id,trip,marker,readout,progress}];
       });
       if (!vehicles.length) list.textContent='Add a destination away from the depot to run a vehicle.';
       paint();

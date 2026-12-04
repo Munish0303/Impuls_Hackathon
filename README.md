@@ -23,6 +23,7 @@ On Windows with Edge and Python Playwright installed, run `python scripts/check_
 ## Use the map
 
 - Choose Amazon or Hermes and add parcels by street name or map click. Street search uses a representative point on the mapped street. The school and station eligibility controls apply to the next parcel. Move the depot or school site using the map action menu.
+- Select **Collect a return** when creating a parcel, or edit the return checkbox in the parcel list. The van collects one return at the same handoff and carries it back to the depot. A return adds 15 simulated seconds of handling and shares the original delivery stop and driving distance. In pickup scenarios, the return is handed over at the assigned school or station.
 - Select **3D buildings** for a tilted view centered on Hamm Hbf at city zoom. Pan and zoom to inspect real OpenStreetMap building footprints. Heights come from mapped height or floor counts where available, with an 8 m fallback.
 - Compare the separate and shared routes, including kilometers, modeled diesel use, operating cost and tailpipe CO₂. The initial comparison assumes 9 L/100 km, €0.65/km including fuel, and no coordination fee. The values are editable. A single modeled depot, a single shared van with sufficient capacity, and comparable vehicles are assumed. Carrier names are simulation labels and the app does not represent their actual operations.
 - Select a route to see its stop order. All four scenarios are calculated for the same parcel set.
@@ -30,7 +31,7 @@ On Windows with Edge and Python Playwright installed, run `python scripts/check_
 - Use **DHL / Hermes hubs** on the map to jump to DHL Hamm-Uentrop, DHL Kamen or the Hermes sorting hub in Greven. The tilted aerial view is a 2.5D map, with extruded buildings at closer zoom levels.
 - The carrier directory lets you filter by DHL, Hermes, and facility type. Select **Show on Hamm map** on a local listing to focus it. With the carrier layer enabled, choose **Inspect district** to click its yellow DHL or blue Hermes markers directly. Regional listings link to OpenStreetMap.
 
-The route model finds the shortest round trip for up to ten parcels on a simplified two-way street graph. It uses straight-line school eligibility. Station pickup requires opt-in. The model measures van distance and stops, excluding customer travel, live traffic, turn restrictions, and carrier operating constraints. The school and Hamm Hbf pickup points are proposals.
+The simulator has no fixed parcel cap. On the simplified two-way street graph, it finds the shortest round trip for up to ten distinct stops. For larger routes, it uses nearest-neighbor ordering and local improvements to find a short route. It uses straight-line school eligibility. Station pickup requires opt-in. The model measures van distance and stops, excluding customer travel, live traffic, turn restrictions, and carrier operating constraints. The school and Hamm Hbf pickup points are proposals.
 
 ## Data and coverage
 

@@ -141,7 +141,7 @@ const {geoMercator} = window.d3;
   }
   const simulator = (() => {
     const form = Object.fromEntries(['mode','eligible','station','scenario','radius','undo','demo','results','stops',
-      'parcel-carrier','efficiency','cost','fee','comparison','savings','manifest']
+      'parcel-carrier','efficiency','cost','fee','comparison','savings','manifest','manifest-count','return-pickup']
       .map(name => [name, root.querySelector('[data-' + name + ']')]));
     const brands=['Amazon','Hermes'];
     const key = point => point.join(',');
@@ -220,9 +220,8 @@ const {geoMercator} = window.d3;
       }
       return {cost,previous};
     }
-    function optimalTour(ids, trees) {
+    function exactOrder(ids, trees) {
       const count = ids.length-1;
-      if (!count) return {meters:0,order:[ids[0]],lines:[]};
       const full = (1<<count)-1;
       const cost = new Float64Array((full+1)*count).fill(Infinity);
       const last = new Int8Array(cost.length).fill(-1);
@@ -254,9 +253,54 @@ const {geoMercator} = window.d3;
         mask^=1<<end;end=prev;
       }
       order.push(ids[0]);order.reverse();
+      return order;
+    }
+    function approximateOrder(ids, leg, seed) {
+      const depot=ids[0];
+      const remaining=new Set(ids.slice(1));
+      const nearest=[depot];
+      while (remaining.size) {
+        const from=nearest.at(-1);
+        let next, shortest=Infinity;
+        for (const id of remaining) {
+          const meters=leg(from,id);
+          if (meters<shortest) {
+            next=id;
+            shortest=meters;
+          }
+        }
+        nearest.push(next);
+        remaining.delete(next);
+      }
+      nearest.push(depot);
+      const length=order=>order.slice(1).reduce((sum,id,i)=>sum+leg(order[i],id),0);
+      const order=seed && length(seed)<length(nearest)?seed:nearest;
+      // Reversing a section preserves its internal cost on this two-way network.
+      for (let pass=0;pass<3;pass++) {
+        let improved=false;
+        for (let start=1;start<order.length-2;start++) {
+          for (let end=start+1;end<order.length-1;end++) {
+            const a=order[start-1], b=order[start], c=order[end], d=order[end+1];
+            if (leg(a,c)+leg(b,d)+1e-6>=leg(a,b)+leg(c,d)) continue;
+            for(let left=start,right=end;left<right;left++,right--) {
+              [order[left],order[right]]=[order[right],order[left]];
+            }
+            improved=true;
+          }
+        }
+        if (!improved) break;
+      }
+      return order;
+    }
+    function buildTour(ids, trees, seed) {
+      if (ids.length===1) return {meters:0,order:[ids[0]],lines:[]};
+      const leg=(from,to)=>trees.get(from).cost[to];
+      const order=ids.length<=11 ? exactOrder(ids,trees) : approximateOrder(ids,leg,seed);
       const lines=[];
+      let meters=0;
       for (let i=1;i<order.length;i++) {
         const from=order[i-1], to=order[i], line=[];
+        meters+=leg(from,to);
         const previous=trees.get(from).previous;
         for (let node=to;node!==-1;node=previous[node]) {
           line.push(nodes[node].point);
@@ -282,6 +326,12 @@ const {geoMercator} = window.d3;
       for (const id of cache.keys()) if (!all.has(id)) cache.delete(id);
       for (const id of all) if (!cache.has(id)) cache.set(id,shortest(id));
       const radius=Number(form.radius.value);
+      const ownRoutes=brands.map(brand=>{
+        const ids=[...new Set(parcels.filter(parcel=>parcel.carrier===brand).map(parcel=>parcel.id))];
+        return {brand,route:buildTour([depot,...ids.filter(id=>id!==depot)],cache)};
+      });
+      const separateOrder=[...new Set(ownRoutes.flatMap(({route})=>route.order.slice(1,-1)))];
+      const sharedSeed=[depot,...separateOrder,depot];
       const alternatives=[
         ['door','Doorstep',false,false],['school','School',true,false],
         ['station','Hamm Hbf',false,true],['combined','School + Hbf',true,true]
@@ -293,40 +343,67 @@ const {geoMercator} = window.d3;
         });
         const destinations=parcels.map((parcel,i)=>assignments[i]==='station'?station:assignments[i]==='school'?school:parcel.id);
         const ids=[...new Set(destinations)].filter(id=>id!==depot);
-        return {value,label,assignments,destinations,route:optimalTour([depot,...ids],cache),count:ids.length};
+        return {value,label,assignments,destinations,route:buildTour([depot,...ids],cache,value==='door'?sharedSeed:undefined),count:ids.length};
       });
       const doorstep=alternatives[0];
-      const ownRoutes=brands.map(brand=>{
-        const ids=[...new Set(parcels.filter(parcel=>parcel.carrier===brand).map(parcel=>parcel.id))];
-        return {brand,route:optimalTour([depot,...ids.filter(id=>id!==depot)],cache)};
-      });
       comparison={ownRoutes,shared:doorstep.route,hasParcels:parcels.length>0};
       const view=form.scenario.value;
       scenario=alternatives.find(option=>option.value===view) || doorstep;
+      const returnCounts=(destinations,carrier)=>{
+        const counts=new Map();
+        parcels.forEach((parcel,i)=>{
+          if (!parcel.returnPickup || (carrier && parcel.carrier!==carrier)) return;
+          const stop=destinations?destinations[i]:parcel.id;
+          counts.set(stop,(counts.get(stop) || 0)+1);
+        });
+        return counts;
+      };
+      const sharedReturns=returnCounts(scenario.destinations);
+      const carrierReturns=new Map(brands.map(brand=>[brand,returnCounts(null,brand)]));
+      const vehicle=(id,name,color,route,returns)=>({
+        id,name,color,route,returns:route.order.slice(1,-1).map(stop=>returns.get(stop) || 0)
+      });
       tracking.setRoutes(view==='independent'
-        ? ownRoutes.map(({brand,route},i)=>({id:brand,name:brand+' van',color:i?'#c986ff':'#ffb96a',route}))
-        : [{id:view,name:view==='shared'?'Coordinator van':'Delivery van',color:'#46ead5',route:scenario.route}]);
+        ? ownRoutes.map(({brand,route},i)=>vehicle(brand,brand+' van',i?'#c986ff':'#ffb96a',route,carrierReturns.get(brand)))
+        : [vehicle(view,view==='shared'?'Coordinator van':'Delivery van','#46ead5',scenario.route,sharedReturns)]);
       root.querySelector('[data-route-legend]').hidden=view!=='independent';
       const km=value=>(value/1000).toFixed(1)+' km';
-      form.results.textContent=parcels.length+' parcels · '+alternatives.map(option=>
+      const totalReturns=parcels.filter(parcel=>parcel.returnPickup).length;
+      const returnLabel=count=>count?' + '+count+(count===1?' return':' returns'):'';
+      form.results.textContent=parcels.length+' parcels'+returnLabel(totalReturns)+' · '+alternatives.map(option=>
         option.label+' '+km(option.route.meters)+' / '+option.count+' stops').join(' · ');
       const stopName=id=>{
         const numbers=scenario.destinations.flatMap((stop,i)=>stop===id?[i+1]:[]);
-        if(id===depot) return numbers.length?'Depot (parcels '+numbers.join(', ')+')':'Depot';
+        if(id===depot) return numbers.length?'Depot (parcels '+numbers.join(', ')+returnLabel(sharedReturns.get(id))+')':'Depot';
         const labels=[];
         if(id===school && numbers.some(number=>scenario.assignments[number-1]==='school')) labels.push('School');
         if(id===station && numbers.some(number=>scenario.assignments[number-1]==='station')) labels.push('Hamm Hbf');
-        return (labels.length?labels.join(' / ')+' · parcels ':numbers.length===1?'Parcel ':'Parcels ')+numbers.join(', ');
+        return (labels.length?labels.join(' / ')+' · parcels ':numbers.length===1?'Parcel ':'Parcels ')+numbers.join(', ')+returnLabel(sharedReturns.get(id));
       };
       form.stops.textContent=view==='independent'
         ? ownRoutes.map(({brand,route})=>brand+' '+route.order.map(id=>{
           const numbers=parcels.flatMap((parcel,i)=>parcel.carrier===brand && parcel.id===id?[i+1]:[]);
-          if(id===depot) return numbers.length?'Depot (parcels '+numbers.join(', ')+')':'Depot';
-          return 'Parcels '+numbers.join(', ');
+          const returns=returnLabel(carrierReturns.get(brand).get(id));
+          if(id===depot) return numbers.length?'Depot (parcels '+numbers.join(', ')+returns+')':'Depot';
+          return 'Parcels '+numbers.join(', ')+returns;
         }).join(' → ')).join(' · ')
         : scenario.route.order.map(stopName).join(' → ');
-      form.manifest.textContent=parcels.map((parcel,i)=>
-        (i+1)+' '+parcel.carrier+(parcel.street?' at '+parcel.street:'')).join(' · ');
+      form['manifest-count'].textContent=parcels.length+' deliveries'+returnLabel(totalReturns);
+      form.manifest.replaceChildren(...parcels.map((parcel,i)=>{
+        const item=document.createElement('li');
+        const name=document.createElement('span');
+        name.textContent=(i+1)+' '+parcel.carrier+(parcel.street?' at '+parcel.street:'');
+        const label=document.createElement('label');
+        label.className='form-check';
+        const pickup=document.createElement('input');
+        pickup.type='checkbox';
+        pickup.checked=Boolean(parcel.returnPickup);
+        pickup.dataset.returnIndex=i;
+        pickup.setAttribute('aria-label','Collect a return for parcel '+(i+1));
+        label.append(pickup,'Return');
+        item.append(name,label);
+        return item;
+      }));
       updateComparison();
       form.undo.disabled=!history.length;
       draw();
@@ -340,16 +417,13 @@ const {geoMercator} = window.d3;
     function place(point,mode,street) {
       const id=snap(point);
       if (id<0) {detail.textContent='Choose a spot within 500 m of a connected mapped road.';return false;}
-      if (mode==='parcel' && state.parcels.length>=10) {
-        detail.textContent='This simulation supports up to 10 parcels. Undo a placement or reset the example.';
-        return false;
-      }
       history.push(state);
       state=mode==='parcel'?{...state,parcels:[...state.parcels,{id,street,carrier:form['parcel-carrier'].value,
-        eligible:form.eligible.checked,station:form.station.checked}]}:{...state,[mode]:id};
+        eligible:form.eligible.checked,station:form.station.checked,returnPickup:form['return-pickup'].checked}]}:{...state,[mode]:id};
       detail.textContent=mode==='parcel'?form['parcel-carrier'].value+' parcel '+state.parcels.length+
         (street?' added at '+street+'.':' added.'):mode==='school'?'School pickup point moved.':'Depot moved.';
       recalculate();
+      if (mode==='parcel') form['return-pickup'].checked=false;
       return true;
     }
     function updateComparison() {
@@ -440,6 +514,15 @@ const {geoMercator} = window.d3;
     });
     form.scenario.addEventListener('change',recalculate);
     form.radius.addEventListener('change',recalculate);
+    form.manifest.addEventListener('change',event=>{
+      const index=Number(event.target.dataset.returnIndex);
+      if (!Number.isInteger(index) || !state.parcels[index]) return;
+      history.push(state);
+      state={...state,parcels:state.parcels.map((parcel,i)=>
+        i===index?{...parcel,returnPickup:event.target.checked}:parcel)};
+      recalculate();
+      form.manifest.querySelector('[data-return-index="'+index+'"]').focus();
+    });
     for (const field of [form.efficiency,form.cost,form.fee]) field.addEventListener('input',updateComparison);
     return {click,place,paint,recalculate};
   })();
