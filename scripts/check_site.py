@@ -40,6 +40,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.goto(root + '/')
     assert page.locator('html').get_attribute('lang') == 'de'
     assert page.locator('h1').inner_text() == 'HAMM.Loop Logistics – das neutrale Bündelungs-Netzwerk für die letzte Meile in Hamm.'
+    assert 'DHL' in page.locator('.hero .lede').inner_text()
     page.set_viewport_size({'width': 375, 'height': 850})
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     benefits = page.locator('#carrier-benefits')
@@ -59,6 +60,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.locator('html').get_attribute('lang') == 'en'
     assert page.get_by_role('button', name='English', exact=True).get_attribute('aria-pressed') == 'true'
     assert page.locator('h1').inner_text() == 'HAMM.Loop Logistics – the neutral consolidation network for last-mile delivery in Hamm.'
+    assert '19 DHL' in page.locator('.scenario-links a[href="/demo/?scenario=ebikes"]').inner_text()
     assert benefits.locator('h3').all_text_contents() == [
         'Consolidated delivery', 'City-centre access', 'Fewer failed deliveries',
         'Driver shortages', 'Scalability', 'Brand reputation',
@@ -95,6 +97,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.goto(root + '/demo/')
     page.wait_for_function("document.querySelector('[data-manifest-count]').textContent.startsWith('48 deliveries')")
     assert page.locator('[data-scenario]').input_value() == 'microhubs'
+    assert page.locator('[data-parcel-carrier] option').all_text_contents() == ['DHL', 'Hermes', 'GLS', 'DPD']
     assert page.locator('[data-preset="ebikes"]').get_attribute('aria-pressed') == 'true'
     assert page.locator('[data-story="ebikes"]').is_visible()
     assert not page.locator('[data-story="office"]').is_visible()
@@ -161,7 +164,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.locator('[data-preset="today"]').click()
     page.wait_for_url('**/demo/?scenario=today')
     separate = page.locator('[data-stops]').inner_text()
-    assert all(brand+' Depot' in separate for brand in ['Amazon', 'Hermes', 'GLS', 'DPD'])
+    assert all(brand+' Depot' in separate for brand in ['DHL', 'Hermes', 'GLS', 'DPD'])
     assert page.locator('[data-impact=distance]').inner_text()=='68.79 km'
     page.get_by_role('button',name='Track Hermes van').click()
     assert page.get_by_role('button',name='Follow Hermes van').get_attribute('aria-pressed') == 'true'
@@ -245,7 +248,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.locator('[data-street]').fill('Bahnhofstraße')
     page.get_by_role('checkbox',name='Collect a return',exact=True).check()
     page.get_by_role('button',name='Add parcel',exact=True).click()
-    assert 'Amazon at Bahnhofstraße' in page.locator('[data-manifest]').inner_text()
+    assert 'DHL at Bahnhofstraße' in page.locator('[data-manifest]').inner_text()
     assert '1 return' in count(page)
     assert 'Hamm Hbf' not in page.locator('[data-stops]').inner_text()
     assert 'Parcel' in page.locator('[data-stops]').inner_text() and '+ 1 return' in page.locator('[data-stops]').inner_text()
@@ -322,7 +325,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
         'Ostenallee', 'Römerstraße', 'Bockumer Weg', 'Friedrich-Ebert-Straße',
     ]
     for index, street in enumerate(streets):
-        page.locator('[data-parcel-carrier]').select_option('Amazon' if index % 2 else 'Hermes')
+        page.locator('[data-parcel-carrier]').select_option('DHL' if index % 2 else 'Hermes')
         page.locator('[data-street]').fill(street)
         page.get_by_role('button',name='Add parcel',exact=True).click()
     page.locator('[data-scenario]').select_option('shared')
@@ -352,6 +355,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert value.locator('[data-hero="co2"]').inner_text() == '13.7 t'
     hero = value.locator('[data-hero-map]')
     assert hero.locator('.layer-today .map-route').count() == 4
+    assert hero.locator('#today-dhl').count() == 1
     assert hero.locator('.map-stops circle').count() == 48
     value.get_by_role('button', name='Hamm Loop').click()
     assert hero.get_attribute('data-view') == 'loop'

@@ -1,6 +1,6 @@
 # Hamm Loop Logistics
 
-An interactive map and delivery-route simulator for the Hammer Makeathon. Compare Amazon, Hermes, GLS, and DPD running separate depot tours with a third-party van delivering their combined parcel list. The simulator opens on a real-life base case: 48 delivery addresses sampled from OpenStreetMap buildings in Hamm, delivered by a feeder van and cargo e-bikes. Office drop, Hamm Hbf Paketstation, school pickup and today's separate vans are also available.
+An interactive map and delivery-route simulator for the Hammer Makeathon. Compare DHL, Hermes, GLS, and DPD running separate depot tours with a third-party van delivering their combined parcel list. The simulator opens on a real-life base case: 48 delivery addresses sampled from OpenStreetMap buildings in Hamm, delivered by a feeder van and cargo e-bikes. Office drop, Hamm Hbf Paketstation, school pickup and today's separate vans are also available.
 
 ## Run locally
 
@@ -42,12 +42,12 @@ The cards above the map load one scenario each. A scenario can also be opened by
 | Shared round + e-bikes (default) | `ebikes` | One feeder van supplies the four proposed microhubs; cargo e-bikes deliver within 3 km by road. Compared with each carrier driving its own van. |
 | Office drop | `office` | Recipients who work by the Technisches Rathaus collect at reception. Opt-in rate slider, default 20% (an assumption: there is no Hamm survey yet). |
 | Hamm Hbf Paketstation | `hbf` | Station pickup (default 4%, the national Paketstation share in the BPEX KEP study 2026) and not home at the first attempt (default 7%, from the BVOH/parcelLab first-attempt rates of 92–93% for GLS, Hermes and DPD). |
-| Today: separate vans | `today` | The baseline: Amazon, Hermes, DPD and GLS each drive their own van. |
+| Today: separate vans | `today` | The baseline: DHL, Hermes, DPD and GLS each drive their own van. |
 | Your own route | `custom` | An empty map with parcel picking switched on. |
 
 All real-life cards use the same sample round in `public/data/scenarios.json`, built by `scripts/build_scenarios.py`:
 - 48 OpenStreetMap buildings within 2.6 km of a proposed microhub, weighted by floor area (footprint × estimated storeys) and at least 80 m apart, drawn with a fixed seed.
-- Carrier mix 19 Amazon, 11 Hermes, 11 DPD and 7 GLS: one split within the Bundesnetzagentur market ranges reported by Börsen-Zeitung (Amazon 15–25%; Hermes, DPD, GLS and UPS 5–15% each).
+- Illustrative carrier mix for the sample round: 19 DHL, 11 Hermes, 11 DPD and 7 GLS.
 - Each parcel has three fixed random draws, so a rate slider always flags the same recipients.
 
 The round is one sample, not a full day: ICEM counted 2,100 stops a day in Hamm-Mitte in 2018, about 2,600 with growth to 2025. The distances describe this sample only. Changing the route scenario under **Route simulator** keeps the parcels and clears the card selection.
@@ -57,7 +57,7 @@ The round is one sample, not a full day: ICEM counted 2,100 stops a day in Hamm-
 - Select **Microhubs & cargo e-bikes** to compare independent vans with a shared feeder van and bike rounds, using the same PaketShops and recipients. Bikes wait for the feeder and deliver up to 12 modeled parcels per round to recipients' addresses. The van delivers parcels beyond the 3 km road-distance catchment. See the [Hamm microhub research note](docs/microhub-research.md) for site evidence and authorization requirements.
 - The microhub comparison includes modeled van and bike travel, grid electricity, handling, a per-hub fee, and the optional coordination fee. Routes use the existing two-way road graph as a bike-distance proxy. Returns collected by bike end at the hub. Upstream parcel transport and onward return transportation are outside this comparison.
 
-- Choose Amazon, Hermes, GLS, or DPD and add parcels by street name or map click. The street is optional: select **Pick on map**, or **Add parcel** with an empty street, then click the map to drop a parcel at that point. Picking stays on so you can add several parcels; press Esc or **Stop picking** to finish. A map-picked parcel is labelled with the nearest mapped street. To remove a parcel from the route, click its numbered marker on the map (the cursor changes to a pointer) or select × next to it in the parcel list. **Undo removal** in the status message, or **Undo**, brings it back. Street search uses a representative point on the mapped street. Pickup eligibility controls apply to newly added parcels. Move the depot or a collection point using the map action menu.
+- Choose DHL, Hermes, GLS, or DPD and add parcels by street name or map click. The street is optional: select **Pick on map**, or **Add parcel** with an empty street, then click the map to drop a parcel at that point. Picking stays on so you can add several parcels; press Esc or **Stop picking** to finish. A map-picked parcel is labelled with the nearest mapped street. To remove a parcel from the route, click its numbered marker on the map (the cursor changes to a pointer) or select × next to it in the parcel list. **Undo removal** in the status message, or **Undo**, brings it back. Street search uses a representative point on the mapped street. Pickup eligibility controls apply to newly added parcels. Move the depot or a collection point using the map action menu.
 - Select **Collect a return** when creating a parcel, or edit the return checkbox in the parcel list. The van collects one return at the same handoff and carries it back to the depot. A return adds 15 simulated seconds of handling and shares the original delivery stop and driving distance. In pickup scenarios, the return is handed over at the assigned school or station.
 - Compare the separate and shared routes, including kilometers, modeled diesel use, operating cost and tailpipe CO₂. The initial comparison assumes 9 L/100 km, €0.65/km including fuel, and no coordination fee. The values are editable. A single modeled depot, a single shared van with sufficient capacity, and comparable vehicles are assumed. Carrier names are simulation labels and the app does not represent their actual operations.
 - Select a route and open **Route breakdown and assumptions** to see its stop order. Scenarios use the same parcel set.

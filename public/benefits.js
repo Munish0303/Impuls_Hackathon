@@ -6,7 +6,7 @@ const set = (selector, text) => document.querySelectorAll(selector).forEach(elem
 
 // ---- Fair cost split (demo round) ------------------------------------------
 // Route lengths are the simulator's example round; see the sources section.
-const example = [['Amazon', 13.82], ['Hermes', 15.46], ['GLS', 11.31], ['DPD', 8.98]];
+const example = [['DHL', 13.82], ['Hermes', 15.46], ['GLS', 11.31], ['DPD', 8.98]];
 const sharedKm = 17.99;
 const costPerKm = 0.65;
 const margin = 0.20;

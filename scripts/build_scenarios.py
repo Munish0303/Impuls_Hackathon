@@ -16,11 +16,8 @@ Method (also described on the demo page):
   3 km away by road with the feeder van.
 - 48 buildings are drawn without replacement, at least 80 m apart, with a
   fixed seed so every visitor sees the same round.
-- Carrier mix for the four partner carriers: 19 Amazon, 11 Hermes, 11 DPD,
-  7 GLS. This is one split consistent with the Bundesnetzagentur market
-  ranges reported by Boersen-Zeitung (Amazon 15-25% of German parcels;
-  Hermes, DPD, GLS and UPS 5-15% each): about 23%, 13.5%, 13.5% and 8.5% of
-  the market if the four together carry 59%.
+- Illustrative carrier mix for the four modeled carriers: 19 DHL, 11 Hermes,
+  11 DPD and 7 GLS. The counts are assumptions for this sample round.
 - Each parcel carries three fixed random numbers. The simulator compares them
   with the opt-in and not-home rates set on the page, so changing a rate
   flags the same parcels every time.
@@ -34,7 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'public' / 'data'
 SEED = 2026
 STOPS = 48
-CARRIERS = ['Amazon'] * 19 + ['Hermes'] * 11 + ['DPD'] * 11 + ['GLS'] * 7
+CARRIERS = ['DHL'] * 19 + ['Hermes'] * 11 + ['DPD'] * 11 + ['GLS'] * 7
 CATCHMENT_M = 2600
 MIN_GAP_M = 80
 MIN_FOOTPRINT_M2 = 50
