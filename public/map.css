@@ -121,3 +121,43 @@ summary {cursor:pointer;color:#38645a;font-size:.82rem;font-weight:550}
   .map-place {left:13px;bottom:48px}
   .panel-section {padding:17px 15px}
 }
+
+/* A continuous dispatch rail sits beside the map and its route totals. */
+#hamm-logistics-map {
+  grid-template-areas:"map rail" "impact rail";
+  grid-template-rows:minmax(0,1fr) auto;
+  background:#e9eeeb;
+  gap:1px;
+  padding:0;
+}
+.map-stage {grid-area:map;border:0;border-radius:0;box-shadow:none}
+.control-panel {grid-area:rail;background:#fff;gap:0;padding:0}
+.control-panel .panel-section {
+  padding:23px 21px;border:0;border-bottom:1px solid #dfe6e2;
+  border-radius:0;box-shadow:none;background:white;
+}
+.panel-title h2 {font-size:1.28rem;letter-spacing:-.045em}
+.panel-title {margin-bottom:3px}
+.panel-icon {background:transparent;color:#186657;width:23px}
+.panel-icon svg {width:23px;height:23px}
+.panel-section :is(select,input:not([type=checkbox]):not([type=range])) {background:#f7f9f8;border-color:#cdd8d2}
+.route-impact {grid-area:impact;background:#142e2a;color:#fff;padding:17px clamp(16px,2vw,32px) 20px;min-width:0}
+.route-impact .panel-icon {display:none}
+.route-impact .panel-title {display:inline-flex;margin:0 12px 0 0}
+.route-impact h2 {font-size:1rem;letter-spacing:-.02em}
+.route-impact .comparison-caption {display:inline;color:#bed3cb;font-size:.78rem}
+.route-impact .impact-summary {grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:16px}
+.route-impact .impact-summary>div {background:transparent;border:0;border-radius:0;padding:0 12px;border-left:1px solid #42605a}
+.route-impact .impact-summary>div:first-child {padding-left:0;border:0}
+.route-impact .impact-summary dd {color:#dcf6cd;font-size:clamp(1.25rem,2.1vw,2rem)}
+.route-impact .impact-summary dt {color:#c1d5cd}
+.route-impact .impact-summary .cost-increase dd {color:#ffc795}
+.masthead {background:white;border-bottom:1px solid #dfe6e2}
+.map-place {border-left:3px solid #a9dec3;padding-left:13px}
+@media(max-width:760px) {
+  #hamm-logistics-map {gap:0;padding:0}
+  .route-impact {padding:16px}
+  .route-impact .impact-summary {grid-template-columns:1fr 1fr;gap:14px 0}
+  .route-impact .impact-summary>div:nth-child(3) {padding-left:0;border:0}
+  .control-panel .panel-section {padding:20px 16px}
+}

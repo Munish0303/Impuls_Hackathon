@@ -48,6 +48,17 @@
       <a href="https://hamm.opendata.ruhr/dataset/stadtbezirksgrenzen-der-stadt-hamm">Boundaries: Stadt Hamm</a>
     </div>
   </div>
+    <section class="route-impact" aria-labelledby="comparison-heading">
+      <div class="panel-title"><span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16 M6 16l5-6 4 3 4-7 M15 6h4v4"/></svg></span><h2 id="comparison-heading">Route comparison</h2></div>
+      <p class="comparison-caption" data-comparison-caption>Shared route vs. separate vans</p>
+      <dl class="impact-summary">
+        <div><dt data-distance-label>Distance saved</dt><dd data-impact="distance">—</dd></div>
+        <div><dt data-fuel-label>Diesel saved</dt><dd data-impact="fuel">—</dd></div>
+        <div><dt data-emissions-label>Tailpipe CO₂ saved</dt><dd data-impact="emissions">—</dd></div>
+        <div><dt data-cost-label>Operating cost saved</dt><dd data-impact="cost">—</dd></div>
+      </dl>
+      <p data-savings class="sr-only" role="status"></p>
+    </section>
   <aside class="control-panel" aria-label="Simulation controls">
     <section class="panel-section">
       <div class="panel-title"><span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h12v10H3z M15 10h3.5l2.5 3v3h-6"/><circle cx="7" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/></svg></span><h2>Vehicle tracking</h2></div>
@@ -55,8 +66,13 @@
         <option value="shared">Shared coordinator</option><option value="independent">Amazon + Hermes separately</option>
         <option value="microhubs">PaketShops → microhubs → cargo e-bikes</option>
         <option value="combined">School + Hamm Hbf</option><option value="station">Hamm Hbf only</option>
-        <option value="school">School pickup</option><option value="door">Doorstep delivery</option>
+        <option value="school">School drop-off · family collection</option><option value="office">Office drop-off · employee collection</option><option value="door">Doorstep delivery</option>
       </select></label>
+      <div class="field-stack pickup-model" data-pickup-model hidden>
+        <p data-pickup-summary role="status"></p>
+        <label>Extra recipient driving per collected parcel (round-trip km)<input type="number" min="0" step="0.1" value="0" data-detour></label>
+        <small>Zero assumes collection on an existing trip. For shared trips, divide the extra distance by the parcels collected. Illustrative car assumptions: 6 L petrol/100 km, 2.31 kg CO₂/L and €0.35/km. Time is van-driver time only.</small>
+      </div>
       <div class="playback" role="group" aria-label="Playback controls">
         <button class="play-button" type="button" data-play>Pause</button>
         <button type="button" data-restart>Restart</button>
@@ -90,9 +106,10 @@
       <details>
         <summary>Map editing and pickup options</summary>
         <div class="field-stack">
-          <label>Map click action<select data-mode><option value="inspect">Inspect district</option><option value="parcel">Add parcel</option><option value="school">Place school pickup</option><option value="depot">Move depot</option></select></label>
+          <label>Map click action<select data-mode><option value="inspect">Inspect district</option><option value="parcel">Add parcel</option><option value="school">Place school pickup</option><option value="office">Place office pickup</option><option value="depot">Move depot</option></select></label>
           <label class="form-check"><input data-eligible type="checkbox" checked> Allow school pickup for new parcels</label>
           <label class="form-check"><input data-station type="checkbox"> Recipient already passes Hamm Hbf</label>
+          <label class="form-check"><input data-office type="checkbox"> Recipient works at the modeled office and opts in</label>
           <label>School pickup radius<select data-radius><option value="400">400 m</option><option value="800" selected>800 m</option><option value="1200">1.2 km</option><option value="1600">1.6 km</option></select></label>
           <label class="form-check"><input id="carrier-layer" type="checkbox"> Show carrier locations</label>
           <div class="viz-row"><button type="button" data-undo>Undo</button><button type="button" data-clear>Clear parcels</button><button type="button" data-demo>Reset example</button></div>
@@ -103,16 +120,7 @@
         <ul data-manifest class="parcel-list" aria-label="Parcels and return pickups"></ul>
       </details>
     </section>
-    <section class="panel-section" aria-labelledby="comparison-heading">
-      <div class="panel-title"><span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16 M6 16l5-6 4 3 4-7 M15 6h4v4"/></svg></span><h2 id="comparison-heading">Route comparison</h2></div>
-      <p class="comparison-caption" data-comparison-caption>Shared route vs. separate vans</p>
-      <dl class="impact-summary">
-        <div><dt data-distance-label>Distance saved</dt><dd data-impact="distance">—</dd></div>
-        <div><dt data-fuel-label>Diesel saved</dt><dd data-impact="fuel">—</dd></div>
-        <div><dt data-emissions-label>Tailpipe CO₂ saved</dt><dd data-impact="emissions">—</dd></div>
-        <div><dt data-cost-label>Operating cost saved</dt><dd data-impact="cost">—</dd></div>
-      </dl>
-      <p data-savings class="sr-only" role="status"></p>
+    <section class="panel-section assumptions-panel">
       <details>
         <summary>Route breakdown and assumptions</summary>
         <div class="field-stack">
