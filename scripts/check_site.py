@@ -44,9 +44,37 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     box = page.locator('canvas').bounding_box()
     page.locator('canvas').click(position={'x': box['width']*.55, 'y': box['height']*.55})
     assert '7 deliveries' in page.locator('[data-manifest-count]').inner_text()
+    # Clicking a parcel marker removes it from the route; find the snapped
+    # marker by hovering around the picked point.
+    paused = page.locator('[data-play]').inner_text() == 'Pause'
+    if paused:
+        page.locator('[data-play]').click()
+    cx, cy = box['x'] + box['width']*.55, box['y'] + box['height']*.55
+    found = None
+    for radius in range(0, 90, 3):
+        for dx, dy in [(radius, 0), (-radius, 0), (0, radius), (0, -radius), (radius, radius), (-radius, -radius), (radius, -radius), (-radius, radius)]:
+            page.mouse.move(cx + dx, cy + dy)
+            if 'parcel 7' in (page.locator('canvas').get_attribute('title') or ''):
+                found = (cx + dx, cy + dy)
+                break
+        if found:
+            break
+    assert found, 'parcel 7 marker not found'
+    assert 'over-parcel' in page.locator('canvas').get_attribute('class')
+    page.mouse.click(*found)
+    assert '6 deliveries' in page.locator('[data-manifest-count]').inner_text()
+    assert 'Removed parcel 7' in page.locator('[data-parcel-status]').inner_text()
+    page.get_by_role('button',name='Undo removal').click()
+    assert '7 deliveries' in page.locator('[data-manifest-count]').inner_text()
+    page.get_by_role('button',name='Remove parcel 7 from the route').click()
+    assert '6 deliveries' in page.locator('[data-manifest-count]').inner_text()
+    page.get_by_role('button',name='Undo',exact=True).click()
+    assert '7 deliveries' in page.locator('[data-manifest-count]').inner_text()
+    if paused:
+        page.locator('[data-play]').click()
     page.keyboard.press('Escape')
     assert page.locator('[data-mode]').input_value()=='inspect'
-    page.get_by_role('button',name='Undo').click()
+    page.get_by_role('button',name='Undo',exact=True).click()
     assert '6 deliveries' in page.locator('[data-manifest-count]').inner_text()
     assert 'Hamm Hbf' not in page.locator('[data-stops]').inner_text()
     page.locator('[data-scenario]').select_option('independent')
@@ -80,7 +108,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.get_by_role('checkbox',name='Collect a return for parcel 1').uncheck()
     assert 'return' not in page.locator('[data-manifest-count]').inner_text()
     assert page.locator('[data-impact=distance]').inner_text() == distance_with_return
-    page.get_by_role('button',name='Undo').click()
+    page.get_by_role('button',name='Undo',exact=True).click()
     assert '1 return' in page.locator('[data-manifest-count]').inner_text()
     for brand, street in [('Hermes','Münsterstraße'), ('GLS','Werler Straße'), ('DPD','Weststraße')]:
         page.locator('[data-parcel-carrier]').select_option(brand)
@@ -165,7 +193,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.locator('[data-detour]').fill('0')
     page.get_by_role('checkbox',name='Recipient not home for parcel 2').uncheck()
     assert '1 after a missed delivery' in page.locator('[data-pickup-summary]').inner_text()
-    page.get_by_role('button',name='Undo').click()
+    page.get_by_role('button',name='Undo',exact=True).click()
     page.locator('[data-scenario]').select_option('microhubs')
     page.get_by_role('button',name='Clear parcels').click()
     streets = [

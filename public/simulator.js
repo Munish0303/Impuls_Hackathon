@@ -579,7 +579,7 @@ const {geoMercator} = window.d3;
       form.manifest.replaceChildren(...parcels.map((parcel,i)=>{
         const item=document.createElement('li');
         const name=document.createElement('span');
-        name.textContent=(i+1)+' '+parcel.carrier+(parcel.street?(parcel.near?' near ':' at ')+parcel.street:'');
+        name.textContent=(i+1)+' '+parcelName(parcel);
         const flag=(field,text,description)=>{
           const label=document.createElement('label');
           label.className='form-check';
@@ -592,15 +592,59 @@ const {geoMercator} = window.d3;
           label.append(input,text);
           return label;
         };
-        item.append(name,flag('away','Not home','Recipient not home for parcel'),flag('returnPickup','Return','Collect a return for parcel'));
+        const remove=document.createElement('button');
+        remove.type='button';
+        remove.className='remove-parcel';
+        remove.dataset.remove=i;
+        remove.textContent='×';
+        remove.setAttribute('aria-label','Remove parcel '+(i+1)+' from the route');
+        item.append(name,flag('away','Not home','Recipient not home for parcel'),flag('returnPickup','Return','Collect a return for parcel'),remove);
         return item;
       }));
       updateComparison();
       form.undo.disabled=!history.length;
       draw();
     }
-    function click(point) {
+    function parcelName(parcel) {
+      return parcel.carrier+(parcel.street?(parcel.near?' near ':' at ')+parcel.street:'');
+    }
+    // Index of the parcel marker under a screen point, or -1. Markers are
+    // drawn with a 9 px radius; the extra slack helps on touch screens. Later
+    // parcels are drawn on top, so they win when markers overlap.
+    function parcelAt([x,y],project) {
+      if (!['inspect','parcel'].includes(form.mode.value)) return -1;
+      for (let i=state.parcels.length-1;i>=0;i--) {
+        const [px,py]=project(nodes[state.parcels[i].id].point);
+        if (Math.hypot(px-x,py-y)<=12) return i;
+      }
+      return -1;
+    }
+    function removeParcel(index) {
+      const parcel=state.parcels[index];
+      if (!parcel) return;
+      history.push(state);
+      state={...state,parcels:state.parcels.filter((_,i)=>i!==index)};
+      const message='Removed parcel '+(index+1)+' ('+parcelName(parcel)+') from the route.';
+      detail.textContent=message;
+      recalculate();
+      // The main Undo button sits in a collapsed section, so offer one here.
+      const undo=document.createElement('button');
+      undo.type='button';
+      undo.className='inline-undo';
+      undo.textContent='Undo removal';
+      undo.addEventListener('click',()=>{
+        form.undo.click();
+        detail.textContent='';
+        // The button is gone now; keep keyboard focus near the restored parcel.
+        const restored=form.manifest.querySelector('[data-remove="'+index+'"]');
+        (restored?.offsetParent ? restored : form['parcel-carrier']).focus();
+      });
+      parcelStatus.replaceChildren(message+' ',undo);
+    }
+    function click(point,screen,project) {
       const mode=form.mode.value;
+      const index=screen?parcelAt(screen,project):-1;
+      if (index>=0) {removeParcel(index);return true;}
       if (mode==='inspect') return false;
       place(point,mode);
       return true;
@@ -824,6 +868,14 @@ const {geoMercator} = window.d3;
       detail.textContent='Added '+batch.length+' sample deliveries near '+hub.shortName+'.';
       recalculate();
     });
+    form.manifest.addEventListener('click',event=>{
+      const button=event.target.closest('[data-remove]');
+      if (!button) return;
+      const index=Number(button.dataset.remove);
+      removeParcel(index);
+      const next=form.manifest.querySelector('[data-remove="'+Math.min(index,state.parcels.length-1)+'"]');
+      (next || form['parcel-carrier']).focus();
+    });
     form.manifest.addEventListener('change',event=>{
       const index=Number(event.target.dataset.index), field=event.target.dataset.field;
       if (!Number.isInteger(index) || !state.parcels[index] || !['away','returnPickup'].includes(field)) return;
@@ -834,7 +886,7 @@ const {geoMercator} = window.d3;
       form.manifest.querySelector('[data-index="'+index+'"][data-field="'+field+'"]').focus();
     });
     for (const field of [form.detour,form['locker-fee'],form.efficiency,form.cost,form.fee,form['bike-rate'],form.handling,form['hub-fee']]) field.addEventListener('input',updateComparison);
-    return {click,place,paint,recalculate};
+    return {click,parcelAt,place,paint,recalculate};
   })();
 
   function draw() {
@@ -1042,7 +1094,15 @@ const {geoMercator} = window.d3;
     drag = {x:event.clientX, y:event.clientY, projection, moved:false};
   });
   canvas.addEventListener('pointermove', event => {
-    if (!drag) return;
+    if (!drag) {
+      // Show that a parcel marker can be clicked to remove it.
+      const bounds = canvas.getBoundingClientRect();
+      const index = simulator.parcelAt([event.clientX-bounds.left,event.clientY-bounds.top], projection);
+      canvas.classList.toggle('over-parcel', index>=0);
+      if (index>=0) canvas.title = 'Click to remove parcel '+(index+1)+' from the route';
+      else canvas.removeAttribute('title');
+      return;
+    }
     if (!drag.moved && Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<5) return;
     if(!drag.moved) tracking.stopFollowing();
     drag.moved = true;
@@ -1056,7 +1116,7 @@ const {geoMercator} = window.d3;
     if (drag && !drag.moved) {
       const bounds = canvas.getBoundingClientRect();
       const location = projection.invert([event.clientX-bounds.left,event.clientY-bounds.top]);
-      if (simulator.click(location)) {drag=undefined;return;}
+      if (simulator.click(location,[event.clientX-bounds.left,event.clientY-bounds.top],projection)) {drag=undefined;return;}
       const place = carrierPlaces.find(({position}) => {
         const [x,y] = projection(position);
         return Math.hypot(x-(event.clientX-bounds.left),y-(event.clientY-bounds.top))<=11;
@@ -1072,6 +1132,10 @@ const {geoMercator} = window.d3;
   for (const name of ['pointercancel','lostpointercapture']) {
     canvas.addEventListener(name, () => {drag = undefined;});
   }
+  canvas.addEventListener('pointerleave', () => {
+    canvas.classList.remove('over-parcel');
+    canvas.removeAttribute('title');
+  });
   new ResizeObserver(draw).observe(canvas);
   root.querySelector('[data-mode]').addEventListener('change', draw);
   simulator.recalculate();

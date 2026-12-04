@@ -288,8 +288,13 @@
 [data-pick-map][aria-pressed=true] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
 [data-address-form] .optional { color: var(--muted-foreground); font-weight: 400; }
 .hamm-frame canvas.picking, .hamm-frame canvas.picking:active { cursor: crosshair; }
+.hamm-frame canvas.over-parcel, .hamm-frame canvas.over-parcel:active { cursor: pointer; }
 .return-option { width: fit-content; cursor: pointer; }
 [data-parcel-status] { color: var(--muted-foreground); font-size: .875rem; }
+.parcel-hint { color: var(--muted-foreground); font-size: .8125rem; }
+.inline-undo { margin-left: 4px; padding: .15rem .55rem; border-color: var(--mint); background: #14967F14; color: var(--mint-ink); font-size: .8125rem; }
+.remove-parcel { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-color: transparent; background: transparent; color: var(--muted-foreground); font-size: 1.1rem; line-height: 1; }
+.remove-parcel:not(:disabled):hover { border-color: #E85D4A55; background: #E85D4A14; color: var(--coral-ink); filter: none; }
 
 .playback-deck {
   display: grid;
@@ -354,7 +359,7 @@ summary { color: var(--primary); cursor: pointer; font-size: .875rem; font-weigh
 .parcel-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: .875rem; }
 .parcel-manifest[open] .parcel-list { margin-top: 8px; max-height: 235px; overflow: auto; }
 .parcel-list:empty::after { content: "No parcels added yet."; color: var(--muted-foreground); }
-.parcel-list li { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 4px 10px; padding: .4rem .55rem; border-radius: 6px; background: var(--muted); }
+.parcel-list li { display: grid; grid-template-columns: minmax(0,1fr) auto auto auto; align-items: center; gap: 4px 10px; padding: .4rem .55rem; border-radius: 6px; background: var(--muted); }
 .parcel-list label { flex: none; cursor: pointer; }
 .pilot-sites { display: grid; gap: 7px; }
 .pilot-sites article { display: grid; gap: 5px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--muted); }
