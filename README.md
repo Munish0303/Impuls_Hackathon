@@ -1,6 +1,6 @@
 # Hamm Loop Logistics
 
-An interactive 3D map and delivery-route simulator for the Hammer Makeathon. Compare Amazon, Hermes, GLS, and DPD running separate depot tours with a third-party van delivering their combined parcel list. The simulator opens on a real-life base case: 48 delivery addresses sampled from OpenStreetMap buildings in Hamm, delivered by a feeder van and cargo e-bikes. Office drop, Hamm Hbf Paketstation, school pickup and today's separate vans are also available.
+An interactive map and delivery-route simulator for the Hammer Makeathon. Compare Amazon, Hermes, GLS, and DPD running separate depot tours with a third-party van delivering their combined parcel list. The simulator opens on a real-life base case: 48 delivery addresses sampled from OpenStreetMap buildings in Hamm, delivered by a feeder van and cargo e-bikes. Office drop, Hamm Hbf Paketstation, school pickup and today's separate vans are also available.
 
 ## Run locally
 
@@ -59,12 +59,11 @@ The round is one sample, not a full day: ICEM counted 2,100 stops a day in Hamm-
 
 - Choose Amazon, Hermes, GLS, or DPD and add parcels by street name or map click. The street is optional: select **Pick on map**, or **Add parcel** with an empty street, then click the map to drop a parcel at that point. Picking stays on so you can add several parcels; press Esc or **Stop picking** to finish. A map-picked parcel is labelled with the nearest mapped street. To remove a parcel from the route, click its numbered marker on the map (the cursor changes to a pointer) or select × next to it in the parcel list. **Undo removal** in the status message, or **Undo**, brings it back. Street search uses a representative point on the mapped street. Pickup eligibility controls apply to newly added parcels. Move the depot or a collection point using the map action menu.
 - Select **Collect a return** when creating a parcel, or edit the return checkbox in the parcel list. The van collects one return at the same handoff and carries it back to the depot. A return adds 15 simulated seconds of handling and shares the original delivery stop and driving distance. In pickup scenarios, the return is handed over at the assigned school or station.
-- Select **3D buildings** for a tilted view centered on Hamm Hbf at city zoom. Pan and zoom to inspect real OpenStreetMap building footprints. Heights come from mapped height or floor counts where available, with an 8 m fallback.
 - Compare the separate and shared routes, including kilometers, modeled diesel use, operating cost and tailpipe CO₂. The initial comparison assumes 9 L/100 km, €0.65/km including fuel, and no coordination fee. The values are editable. A single modeled depot, a single shared van with sufficient capacity, and comparable vehicles are assumed. Carrier names are simulation labels and the app does not represent their actual operations.
 - Select a route and open **Route breakdown and assumptions** to see its stop order. Scenarios use the same parcel set.
 - Vans start moving automatically unless reduced motion is enabled. Select a vehicle in the route panel or on the map to track it. Pause, restart and speed controls affect playback. The animation uses 32 km/h driving and 20 simulated seconds at a delivery stop. It represents the calculated routes and does not use live GPS.
 - Select a vehicle card to follow it, or drag the **Simulated time** slider to pause and inspect any point in the route.
-- Use **Carrier facilities** to jump to the DHL delivery base in Hamm-Uentrop. The tilted aerial view has extruded buildings at closer zoom levels. The map, route network, and destination selection use Hamm’s official district boundaries.
+- Use **Carrier facilities** to jump to the DHL delivery base in Hamm-Uentrop. The map, route network, and destination selection use Hamm’s official district boundaries.
 - Turn on **Show parcel shops and lockers** under **Map editing and pickup options** to show the pickup points on the map.
 
 The simulator has no fixed parcel cap. On the simplified two-way street graph, it finds the shortest round trip for up to ten distinct stops. For larger routes, it uses nearest-neighbor ordering and local improvements to find a short route. It uses road distance for school eligibility. Station pickup requires opt-in. The model measures route distance and stops. Collection scenarios can include modeled recipient driving. Live traffic, turn restrictions, and carrier operating constraints are outside the model. The school and Hamm Hbf pickup points are proposals.
@@ -77,7 +76,6 @@ The simulator has no fixed parcel cap. On the simplified two-way street graph, i
 - Facilities in `public/data/facilities.json` carry their own source and, where available, a mapped location. The Hamm-Uentrop DHL site is a delivery base. The Weetfeld site is a historically reported warehouse.
 - The pinned D3 library is redistributed with its license in `public/vendor/`.
 - The interface uses locally served Inter (text) and Archivo (headings; variable weight and width, Latin subset from @fontsource-variable/archivo). Their Open Font License texts are in `public/vendor/fonts/`.
-- The bundled aerial backgrounds are digital orthophotos from [Geobasis NRW’s DOP service](https://www.wms.nrw.de/geobasis/wms_nw_dop), available under [DL-DE Zero 2.0](https://www.govdata.de/dl-de/zero-2-0).
 
 ### Neighborhood hubs and collection trips
 

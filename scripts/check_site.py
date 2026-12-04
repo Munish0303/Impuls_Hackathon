@@ -54,6 +54,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.get_by_role('button',name='Follow Hamm Hbf cargo e-bike').is_visible()
     assert 'Waiting for the feeder van' in page.locator('[data-fleet]').inner_text()
     assert page.evaluate("document.fonts.ready.then(() => document.fonts.check('700 18px Archivo') && document.fonts.check('400 14px Inter'))")
+    # Building footprints and aerial photos are no longer downloaded.
+    assert page.evaluate(r"performance.getEntriesByType('resource').every(r => !/buildings\.json|imagery\//.test(r.name))")
     if os.getenv('HAMM_TEST_SCREENSHOT'):
         page.screenshot(path=os.environ['HAMM_TEST_SCREENSHOT'])
     page.get_by_text('Route breakdown and assumptions').click()
@@ -206,16 +208,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
         assert page.get_by_role('button',name='Track '+brand+' van').is_visible()
     assert page.locator('[data-comparison]').get_by_role('rowheader',name='GLS alone').count()==1
     assert page.locator('[data-comparison]').get_by_role('rowheader',name='DPD alone').count()==1
-    if page.get_by_role('button',name='3D buildings').get_attribute('aria-pressed')=='true':
-        page.get_by_role('button',name='3D buildings').click()
-    page.get_by_role('button',name='3D buildings').click()
-    page.wait_for_function("document.querySelector('[data-3d]').getAttribute('aria-pressed') === 'true'")
-    assert page.locator('canvas').evaluate("""canvas => {
-        const pixels = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
-        for(let i=0;i<pixels.length;i+=4) if(pixels[i]===216 && pixels[i+1]===198 && pixels[i+2]===179) return true;
-        return false;
-    }""")
-    page.get_by_role('button',name='3D buildings').click()
+    # The map is a flat vector map: no aerial photos or 3D buildings.
+    assert page.locator('[data-3d], [data-aerial]').count() == 0
     assert 'Greven' not in page.locator('[data-hub]').inner_text()
     assert 'Kamen' not in page.locator('[data-hub]').inner_text()
     page.locator('[data-hub]').select_option(label='DHL Zustellbasis Hamm-Uentrop')
@@ -342,6 +336,6 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     value.wait_for_function("document.querySelector('[data-manifest-count]').textContent.startsWith('48 deliveries')")
     assert value.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     assert not errors, errors
-    print('Real-life scenarios, moving vehicles, camera follow, playback, 3D rendering, hub focus, mobile layout and home page passed.')
+    print('Real-life scenarios, moving vehicles, camera follow, playback, hub focus, mobile layout and home page passed.')
     browser.close()
     server.shutdown()

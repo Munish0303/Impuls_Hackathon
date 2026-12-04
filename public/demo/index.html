@@ -56,7 +56,7 @@
   <div class="map-workspace">
   <div class="map-stage">
     <div class="hamm-frame">
-      <canvas role="img" aria-label="Aerial map of Hamm with simulated delivery routes"></canvas>
+      <canvas role="img" aria-label="Map of Hamm with simulated delivery routes"></canvas>
       <div class="hamm-pins"></div>
       <div class="vehicle-layer" data-vehicle-layer></div>
     </div>
@@ -71,15 +71,10 @@
         <button type="button" data-zoom="1.5" aria-label="Zoom in">+</button>
         <button type="button" data-zoom="0.667" aria-label="Zoom out">−</button>
       </div>
-      <div class="map-tool-group">
-        <button type="button" data-3d aria-label="3D buildings" aria-pressed="true">3D</button>
-        <button type="button" data-aerial aria-pressed="true">Aerial</button>
-      </div>
     </div>
     <div class="map-place"><strong data-map-place>Hamm</strong><p data-map-status role="status"></p></div>
     <div class="map-credit">
       <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
-      <a href="https://www.wms.nrw.de/geobasis/wms_nw_dop">Aerial: Geobasis NRW</a>
       <a href="https://hamm.opendata.ruhr/dataset/stadtbezirksgrenzen-der-stadt-hamm">Boundaries: Stadt Hamm</a>
     </div>
   </div>
@@ -239,7 +234,7 @@
             <label>Hub overhead (€ per active hub per run)<input data-hub-fee type="number" value="1.50" min="0" max="100" step="0.01"></label>
             <p class="text-small text-muted">Example rates, not quotes. 3 km road-distance bike catchment and 12 parcels per round. Bike distance uses the road graph as a proxy. Electricity assumes 0.02 kWh/km and 0.344 kg CO₂/kWh. Bike returns go to the hub for onward handoff, outside this run.</p>
           </div>
-          <p class="text-small text-muted">Same modeled depot and van settings. Diesel uses 2.68 kg CO₂/L. Street placement uses representative points. Roads are simplified as two-way and building heights are estimated where missing.</p>
+          <p class="text-small text-muted">Same modeled depot and van settings. Diesel uses 2.68 kg CO₂/L. Street placement uses representative points. Roads are simplified as two-way.</p>
         </div>
       </details>
     </section>

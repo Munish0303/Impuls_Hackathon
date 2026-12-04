@@ -1,4 +1,3 @@
-import {indexBuildings,paintBuildings} from './buildings.js';
 import {createTracking,roadDistance,pace,stopSeconds} from './vehicles.js';
 import {planMicrohubs,microhubImpact} from './microhubs.js';
 import {cityBoundary} from './city-boundary.js';
@@ -33,24 +32,6 @@ const {geoMercator} = window.d3;
   // One sample round of 48 addresses drawn from OpenStreetMap buildings by
   // scripts/build_scenarios.py.
   const realRound = await loadJSON('/data/scenarios.json');
-  const view3d = root.querySelector('[data-3d]');
-  let buildingIndex, pitched = true, previousView;
-  const aerialToggle=root.querySelector('[data-aerial]');
-  const photos=[
-    ['hamm',[7.64,51.77],[8.03,51.555]],
-    ['centre',[7.772,51.711],[7.86,51.656]]
-  ].map(([name,northwest,southeast])=>{
-    const image=new Image();
-    image.src='/imagery/'+name+'.jpg';
-    return {image,northwest,southeast};
-  });
-  let buildingLoad;
-  function loadBuildings() {
-    if (!buildingLoad) buildingLoad=loadJSON('/data/buildings.json').then(data=>{
-      buildingIndex=indexBuildings(data);
-    }).catch(error=>{buildingLoad=undefined;throw error;});
-    return buildingLoad;
-  }
   const streetInput = root.querySelector('[data-street]');
   const addressForm = root.querySelector('[data-address-form]');
   const pickButton = root.querySelector('[data-pick-map]');
@@ -422,10 +403,10 @@ const {geoMercator} = window.d3;
     let state=example(), history=[], scenario, comparison, pilotPlan, pilotVehicles=[];
     // Real-life scenarios: each loads the 48-address sample with one view.
     const presets={
-      ebikes:{view:'microhubs',center:[7.8045,51.6872],zoom:2.15},
-      office:{view:'office',center:[7.8045,51.6872],zoom:2.15},
-      hbf:{view:'paketstation',center:[7.8045,51.6872],zoom:2.15},
-      today:{view:'independent',center:[7.8045,51.6872],zoom:2.15},
+      ebikes:{view:'microhubs',center:[7.8045,51.6868],zoom:1.95},
+      office:{view:'office',center:[7.8045,51.6868],zoom:1.95},
+      hbf:{view:'paketstation',center:[7.8045,51.6868],zoom:1.95},
+      today:{view:'independent',center:[7.8045,51.6868],zoom:1.95},
       custom:{view:'shared',center:[7.8113,51.6830],zoom:3.1,empty:true},
     };
     let activePreset='ebikes';
@@ -1008,15 +989,10 @@ const {geoMercator} = window.d3;
     ctx.scale(dpr, dpr);
     const flat = geoMercator().center(center).translate([width / 2, height / 2])
       .scale(Math.min(width / area, height / (0.177 * Math.PI / 180 / Math.cos(51.661 * Math.PI / 180))) * zoom);
-    const pitch = pitched ? .64 : 1;
-    projection = point => {
-      const [x,y] = flat(point);
-      return [x,height/2+(y-height/2)*pitch];
-    };
-    projection.invert = ([x,y]) => flat.invert([x,height/2+(y-height/2)/pitch]);
+    projection = point => flat(point);
+    projection.invert = point => flat.invert(point);
     const theme = getComputedStyle(canvas);
     const color = (name, fallback) => theme.getPropertyValue(name).trim() || theme.getPropertyValue(fallback).trim();
-    const aerial=aerialToggle.getAttribute('aria-pressed')==='true';
     ctx.fillStyle = color('--background','--muted');
     ctx.fillRect(0, 0, width, height);
     const cityPath=new Path2D();
@@ -1037,16 +1013,6 @@ const {geoMercator} = window.d3;
     ctx.clip(cityPath);
     ctx.fillStyle=color('--muted','--background');
     ctx.fillRect(0,0,width,height);
-    if (aerial) {
-      for (const {image,northwest,southeast} of photos) {
-        if (!image.complete || !image.naturalWidth) continue;
-        const [left,top]=projection(northwest), [right,bottom]=projection(southeast);
-        if (right<0 || bottom<0 || left>width || top>height) continue;
-        ctx.drawImage(image,left,top,right-left,bottom-top);
-      }
-      ctx.fillStyle='rgba(9,24,24,.24)';
-      ctx.fillRect(0,0,width,height);
-    }
     for (const [name, path] of districtPaths) {
       ctx.globalAlpha = name === activeDistrict ? .21 : .035;
       ctx.fillStyle = color('--viz-series-1', '--blue');
@@ -1056,7 +1022,7 @@ const {geoMercator} = window.d3;
       ['street','--muted-foreground',.24,.65], ['road','--foreground',.39,1.05],
       ['rail','--foreground',.42,1.25], ['water','--blue',.92,2.4]
     ]) {
-      ctx.globalAlpha = aerial ? opacity*.62 : opacity;
+      ctx.globalAlpha = opacity;
       ctx.strokeStyle = color(token, '--foreground');
       ctx.lineWidth = weight;
       ctx.setLineDash(layer === 'rail' ? [4,4] : []);
@@ -1079,10 +1045,6 @@ const {geoMercator} = window.d3;
       ctx.stroke(path);
     }
     ctx.globalAlpha = 1;
-    if (pitched && buildingIndex) {
-      const pixelsPerMeter=flat.scale()/(6371000*Math.cos(center[1]*Math.PI/180));
-      paintBuildings(ctx,projection,buildingIndex,width,height,pixelsPerMeter*1.35,zoom);
-    }
     ctx.font = (theme.getPropertyValue('--font-size-base').trim() || '14px') + ' system-ui';
     const boxes = [];
     function label(name, x, y, leader) {
@@ -1170,34 +1132,6 @@ const {geoMercator} = window.d3;
     zoom = Math.min(60, Math.max(.8, zoom * Number(button.dataset.zoom)));
     draw();
   }));
-  view3d.addEventListener('click', async () => {
-    if (pitched) {
-      pitched = false;
-      if (previousView) ({center,zoom}=previousView);
-    } else {
-      view3d.disabled = true;
-      try {
-        if (!buildingIndex) await loadBuildings();
-      } catch {
-        detail.textContent = 'Building data could not load. Try again to open the 3D view.';
-        return;
-      } finally {
-        view3d.disabled = false;
-      }
-      previousView = {center:[...center],zoom};
-      if (zoom < 9) {
-        center = [7.8114,51.6793];
-        zoom = 24;
-      }
-      pitched = true;
-    }
-    view3d.setAttribute('aria-pressed',String(pitched));
-    draw();
-  });
-  aerialToggle.addEventListener('click',()=>{
-    aerialToggle.setAttribute('aria-pressed',String(aerialToggle.getAttribute('aria-pressed')!=='true'));
-    draw();
-  });
   canvas.addEventListener('pointerdown', event => {
     canvas.setPointerCapture(event.pointerId);
     drag = {x:event.clientX, y:event.clientY, projection, moved:false};
@@ -1248,8 +1182,6 @@ const {geoMercator} = window.d3;
   new ResizeObserver(draw).observe(canvas);
   root.querySelector('[data-mode]').addEventListener('change', draw);
   simulator.start();
-  for (const {image} of photos) image.addEventListener('load',draw);
-  loadBuildings().then(draw).catch(()=>{detail.textContent='Building data could not load.';});
   root.addEventListener('carrier:layer', event => {
     carrierPlaces = event.detail;
     if (!carrierPlaces.includes(activeCarrier)) activeCarrier = undefined;
