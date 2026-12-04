@@ -3,94 +3,113 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#193d35">
-  <link rel="icon" href="data:,">
+  <meta name="theme-color" content="#151d22">
+  <link rel="icon" href="/route-mark.svg" type="image/svg+xml">
   <title>Hamm Parcel Lab</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/map.css">
 </head>
 <body>
   <header class="masthead">
-    <div><h1>Hamm Parcel Lab</h1><p>Compare independent delivery routes with one shared van.</p></div>
-    <nav aria-label="Page"><a href="#hamm-logistics-map">Route simulator</a><a href="#carriers">Carrier locations</a></nav>
+    <a class="brand" href="#hamm-logistics-map">
+      <img src="/route-mark.svg" alt="" width="40" height="40">
+      <div><h1>Hamm Parcel Lab</h1><span class="brand-caption">Urban delivery simulator</span></div>
+    </a>
+    <nav aria-label="Page"><a href="#hamm-logistics-map">Simulation</a><a href="#carriers">Carrier directory <span aria-hidden="true">↗</span></a></nav>
   </header>
   <main>
 <section id="hamm-logistics-map">
-  <h2>Hamm parcel route simulator</h2>
-  <div class="viz-row">
-    <select class="form-select" aria-label="Find a district or landmark"></select>
-    <button class="btn" type="button" data-zoom="1.5" aria-label="Zoom in">+</button>
-    <button class="btn" type="button" data-zoom="0.667" aria-label="Zoom out">−</button>
-    <button class="btn btn-ghost" type="button" data-reset>City view</button>
-    <button class="btn" type="button" data-3d aria-pressed="false">3D buildings</button>
-  </div>
-<div class="viz-row">
-  <label>Parcel carrier <select data-parcel-carrier><option>Amazon</option><option>Hermes</option></select></label>
-  <form class="viz-row" data-address-form>
-    <label>Destination street <input data-street list="hamm-streets" type="text" placeholder="e.g. Bahnhofstraße" required></label>
-    <datalist id="hamm-streets"></datalist>
-    <button type="submit">Add street parcel</button>
-  </form>
-</div>
-<div class="viz-row">
-  <select class="form-select" data-mode aria-label="Map click action">
-    <option value="parcel">Add parcel</option>
-    <option value="school">Place school pickup</option>
-    <option value="depot">Move depot</option>
-    <option value="inspect">Inspect district</option>
-  </select>
-  <label class="form-check"><input class="form-check-input" data-eligible type="checkbox" checked> Allow school pickup for new parcels</label>
-  <label class="form-check"><input class="form-check-input" data-station type="checkbox"> Recipient opts in and already passes Hamm Hbf</label>
-  <button class="btn" type="button" data-undo>Undo</button>
-  <button class="btn btn-ghost" type="button" data-clear>Clear parcels</button>
-  <button class="btn btn-ghost" type="button" data-demo>Reset example</button>
-</div>
-<div class="viz-row">
-  <select class="form-select" data-scenario aria-label="Route to display">
-    <option value="shared">Third-party shared route</option>
-    <option value="independent">Amazon and Hermes separately</option>
-    <option value="combined">School + Hamm Hbf</option>
-    <option value="station">Hamm Hbf only</option>
-    <option value="school">School pickup route</option>
-    <option value="door">Doorstep route</option>
-  </select>
-  <label class="form-label">School pickup radius <select class="form-select" data-radius>
-    <option value="400">400 m</option><option value="800" selected>800 m</option>
-    <option value="1200">1.2 km</option><option value="1600">1.6 km</option>
-  </select></label>
-</div>
-  <div class="viz-row">
-    <label class="form-check"><input id="carrier-layer" type="checkbox"> Show carrier locations</label>
-  </div>
-  <div class="hamm-frame">
-    <canvas role="img" aria-label="Street map of Hamm with marked delivery ideas"></canvas>
-    <div class="hamm-pins"></div>
-  </div>
-  <p data-results aria-live="polite"></p>
-  <p data-route-legend class="text-small" hidden><span class="amazon-key">Amazon · solid</span> <span class="hermes-key">Hermes · dashed</span></p>
-  <p data-stops class="text-small"></p>
-  <p data-manifest class="text-small"></p>
-  <p aria-live="polite" data-map-status></p>
-  <section class="comparison" aria-labelledby="comparison-heading">
-    <h3 id="comparison-heading">Separate carriers vs. one coordinator</h3>
-    <div class="viz-row">
-      <label>Fuel use (L/100 km) <input data-efficiency type="number" value="9" min="0" max="99" step="0.1"></label>
-      <label>Vehicle cost (€/km, incl. fuel) <input data-cost type="number" value="0.65" min="0" max="20" step="0.01"></label>
-      <label>Coordination fee (€ per route) <input data-fee type="number" value="0" min="0" max="999" step="0.1"></label>
+  <div class="map-stage">
+    <div class="hamm-frame">
+      <canvas role="img" aria-label="Aerial map of Hamm with simulated delivery routes"></canvas>
+      <div class="hamm-pins"></div>
+      <div class="vehicle-layer" data-vehicle-layer></div>
     </div>
-    <div class="comparison-table">
-      <table>
-        <thead><tr><th scope="col">Scenario</th><th scope="col">Distance</th><th scope="col">Fuel</th><th scope="col">Operating cost</th><th scope="col">Tailpipe CO₂</th></tr></thead>
-        <tbody data-comparison></tbody>
-      </table>
+    <div class="map-search">
+      <select aria-label="Find a district or landmark"></select>
+      <select data-hub aria-label="Find a DHL or Hermes facility"><option value="">DHL / Hermes hubs</option></select>
     </div>
-    <p data-savings aria-live="polite"></p>
-    <p class="text-small text-muted">The separate vans and the shared van use the same modeled depot and van settings. Cost includes the fee only for the shared route. CO₂ uses an assumed 2.68 kg per litre of diesel. These estimates cover last-mile driving.</p>
-  </section>
-  <p class="text-small text-muted">D = depot · S = proposed school pickup · Hbf = proposed station pickup. Pale parcel markers are assigned to a pickup point. In the combined scenario, Hbf takes priority for recipients who opt in.</p>
-  <p class="text-small text-muted">Street selection uses a representative point, with no house number. Routes use a simplified two-way road network. Building footprints are mapped, with heights estimated where missing.</p>
-  <div class="text-small text-muted">Blue lines show waterways. Dashed lines show rail. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://hamm.opendata.ruhr/dataset/stadtbezirksgrenzen-der-stadt-hamm" target="_blank" rel="noopener">District boundaries © Stadt Hamm</a> (<a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener">DL-DE BY 2.0</a>)</div>
-  
+    <div class="map-tools" aria-label="Map controls">
+      <div class="map-tool-group">
+        <button type="button" data-zoom="1.5" aria-label="Zoom in">+</button>
+        <button type="button" data-zoom="0.667" aria-label="Zoom out">−</button>
+      </div>
+      <div class="map-tool-group">
+        <button type="button" data-3d aria-label="3D buildings" aria-pressed="true">3D</button>
+        <button type="button" data-aerial aria-pressed="true">Aerial</button>
+      </div>
+    </div>
+    <div class="map-place"><strong data-map-place>Hamm</strong><span>North Rhine-Westphalia, Germany</span></div>
+    <div class="map-credit">
+      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+      <a href="https://www.wms.nrw.de/geobasis/wms_nw_dop">Aerial: Geobasis NRW</a>
+      <a href="https://hamm.opendata.ruhr/dataset/stadtbezirksgrenzen-der-stadt-hamm">Boundaries: Stadt Hamm</a>
+    </div>
+  </div>
+  <aside class="control-panel" aria-label="Simulation controls">
+    <section class="panel-section">
+      <h2>Vehicle tracking</h2>
+      <label for="scenario">Route scenario<select id="scenario" aria-label="Route to display" data-scenario>
+        <option value="shared">Shared coordinator</option><option value="independent">Amazon + Hermes separately</option>
+        <option value="combined">School + Hamm Hbf</option><option value="station">Hamm Hbf only</option>
+        <option value="school">School pickup</option><option value="door">Doorstep delivery</option>
+      </select></label>
+      <div class="playback" role="group" aria-label="Playback controls">
+        <button class="play-button" type="button" data-play>Pause</button>
+        <button type="button" data-restart>Restart</button>
+        <select data-speed aria-label="Playback speed"><option value="15">15×</option><option value="30" selected>30×</option><option value="60">60×</option></select>
+      </div>
+      <label class="sr-only" for="vehicle-follow">Follow vehicle</label>
+      <select id="vehicle-follow" data-follow><option value="">Follow a vehicle…</option></select>
+      <div data-fleet class="fleet"></div>
+      <p data-route-legend class="text-small" hidden><span class="amazon-key">Amazon · solid</span> <span class="hermes-key">Hermes · dashed</span></p>
+    </section>
+    <section class="panel-section">
+      <h2>Parcels</h2>
+      <form data-address-form>
+        <label>Carrier<select data-parcel-carrier><option>Amazon</option><option>Hermes</option></select></label>
+        <label>Destination street<input data-street list="hamm-streets" type="text" placeholder="e.g. Bahnhofstraße" required></label>
+        <datalist id="hamm-streets"></datalist>
+        <button type="submit" class="primary">Add street parcel</button>
+      </form>
+      <p aria-live="polite" data-map-status></p>
+      <details>
+        <summary>Map editing and pickup options</summary>
+        <div class="field-stack">
+          <label>Map click action<select data-mode><option value="inspect">Inspect district</option><option value="parcel">Add parcel</option><option value="school">Place school pickup</option><option value="depot">Move depot</option></select></label>
+          <label class="form-check"><input data-eligible type="checkbox" checked> Allow school pickup for new parcels</label>
+          <label class="form-check"><input data-station type="checkbox"> Recipient already passes Hamm Hbf</label>
+          <label>School pickup radius<select data-radius><option value="400">400 m</option><option value="800" selected>800 m</option><option value="1200">1.2 km</option><option value="1600">1.6 km</option></select></label>
+          <label class="form-check"><input id="carrier-layer" type="checkbox"> Show carrier locations</label>
+          <div class="viz-row"><button type="button" data-undo>Undo</button><button type="button" data-clear>Clear parcels</button><button type="button" data-demo>Reset example</button></div>
+          <p data-manifest class="text-small"></p>
+        </div>
+      </details>
+    </section>
+    <section class="panel-section" aria-labelledby="comparison-heading">
+      <h2 id="comparison-heading">Route comparison</h2>
+      <p class="comparison-caption">Shared route vs. separate vans</p>
+      <dl class="impact-summary">
+        <div><dt>Distance saved</dt><dd data-impact="distance">—</dd></div>
+        <div><dt>Diesel saved</dt><dd data-impact="fuel">—</dd></div>
+        <div><dt>Tailpipe CO₂ saved</dt><dd data-impact="emissions">—</dd></div>
+        <div><dt data-cost-label>Operating cost saved</dt><dd data-impact="cost">—</dd></div>
+      </dl>
+      <p data-savings class="sr-only" role="status"></p>
+      <details>
+        <summary>Route breakdown and assumptions</summary>
+        <div class="field-stack">
+          <div class="comparison-table"><table><thead><tr><th scope="col">Scenario</th><th scope="col">km</th><th scope="col">Fuel</th><th scope="col">Cost</th><th scope="col">CO₂</th></tr></thead><tbody data-comparison></tbody></table></div>
+          <p data-results aria-live="polite"></p>
+          <p data-stops class="text-small"></p>
+          <label>Fuel use (L/100 km)<input data-efficiency type="number" value="9" min="0" max="99" step="0.1"></label>
+          <label>Vehicle cost (€/km, incl. fuel)<input data-cost type="number" value="0.65" min="0" max="20" step="0.01"></label>
+          <label>Coordination fee (€ per route)<input data-fee type="number" value="0" min="0" max="999" step="0.1"></label>
+          <p class="text-small text-muted">Same modeled depot and van settings. CO₂ assumes 2.68 kg/L. Street placement uses representative points. Roads are simplified as two-way and building heights are estimated where missing.</p>
+        </div>
+      </details>
+    </section>
+  </aside>
 </section>
 
 

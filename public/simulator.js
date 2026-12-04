@@ -1,4 +1,5 @@
 import {indexBuildings,paintBuildings} from './buildings.js';
+import {createTracking,roadDistance} from './vehicles.js';
 
 const {geoMercator} = window.d3;
   async function loadJSON(path) {
@@ -12,17 +13,36 @@ const {geoMercator} = window.d3;
   const select = root.querySelector('select');
   const pins = root.querySelector('.hamm-pins');
   const detail = root.querySelector('[data-map-status]');
+  const mapPlace = root.querySelector('[data-map-place]');
   let carrierPlaces = [];
   let activeCarrier;
   function showCarrier(place) {
     activeCarrier = place;
+    mapPlace.textContent = place.mapTitle || 'Hamm';
     detail.textContent = [place.name, place.address, place.note].filter(Boolean).join(' · ');
     draw();
   }
   const geometry = await loadJSON('/data/geometry.json');
   const districtGeometry = await loadJSON('/data/districts.json');
   const view3d = root.querySelector('[data-3d]');
-  let buildingIndex, pitched = false, previousView;
+  let buildingIndex, pitched = true, previousView;
+  const aerialToggle=root.querySelector('[data-aerial]');
+  const photos=[
+    ['region',[7.30,52.23],[8.09,51.45]],
+    ['hamm',[7.64,51.77],[8.03,51.555]],
+    ['centre',[7.772,51.711],[7.86,51.656]]
+  ].map(([name,northwest,southeast])=>{
+    const image=new Image();
+    image.src='/imagery/'+name+'.jpg';
+    return {image,northwest,southeast};
+  });
+  let buildingLoad;
+  function loadBuildings() {
+    if (!buildingLoad) buildingLoad=loadJSON('/data/buildings.json').then(data=>{
+      buildingIndex=indexBuildings(data);
+    }).catch(error=>{buildingLoad=undefined;throw error;});
+    return buildingLoad;
+  }
   const streetInput = root.querySelector('[data-street]');
   const addressForm = root.querySelector('[data-address-form]');
   const streetButton = addressForm.querySelector('button');
@@ -64,8 +84,13 @@ const {geoMercator} = window.d3;
     'Bockum-Hövel': [[7.755,51.707], 'Compare a consolidated van crossing with separate routes to northern addresses.'],
     'Heessen': [[7.838,51.717], 'Test a pickup point near Heessener Markt for errands close to home.']
   };
-  const home = [7.836,51.661];
-  let center = [7.810,51.691], zoom = 1.7, activeDistrict = '', projection, width, height, drag;
+  let center = [7.824,51.691], zoom = 1.5, activeDistrict = '', projection, width, height, drag;
+  const tracking=createTracking(root,(point,first)=>{
+    center=point;
+    if(first) mapPlace.textContent='Hamm';
+    if(first) zoom=Math.max(zoom,10);
+    draw();
+  },roadDistance);
   let districtPaths = [];
   const area = 0.345 * Math.PI / 180;
   select.add(new Option('Districts and landmarks', ''));
@@ -88,6 +113,8 @@ const {geoMercator} = window.d3;
   for (const name of Object.keys(districtNotes)) districtOptions.append(new Option(name, 'district:' + name));
   select.append(districtOptions);
   function choose(index, focus) {
+    tracking.stopFollowing();
+    mapPlace.textContent='Hamm';
     activeDistrict = '';
     select.value = String(index);
     if (focus) {
@@ -99,6 +126,8 @@ const {geoMercator} = window.d3;
     draw();
   }
   function chooseDistrict(name, focus) {
+    tracking.stopFollowing();
+    mapPlace.textContent='Hamm';
     activeDistrict = name;
     select.value = 'district:' + name;
     const [point, note] = districtNotes[name];
@@ -116,7 +145,7 @@ const {geoMercator} = window.d3;
       .map(name => [name, root.querySelector('[data-' + name + ']')]));
     const brands=['Amazon','Hermes'];
     const key = point => point.join(',');
-    const distance = (a,b) => Math.hypot((a[0]-b[0])*69000,(a[1]-b[1])*111200);
+    const distance = roadDistance;
     const nodes = [];
     const byCoordinate = new Map();
     function graphNode(point) {
@@ -274,6 +303,9 @@ const {geoMercator} = window.d3;
       comparison={ownRoutes,shared:doorstep.route,hasParcels:parcels.length>0};
       const view=form.scenario.value;
       scenario=alternatives.find(option=>option.value===view) || doorstep;
+      tracking.setRoutes(view==='independent'
+        ? ownRoutes.map(({brand,route},i)=>({id:brand,name:brand+' van',color:i?'#c986ff':'#ffb96a',route}))
+        : [{id:view,name:view==='shared'?'Coordinator van':'Delivery van',color:'#46ead5',route:scenario.route}]);
       root.querySelector('[data-route-legend]').hidden=view!=='independent';
       const km=value=>(value/1000).toFixed(1)+' km';
       form.results.textContent=parcels.length+' parcels · '+alternatives.map(option=>
@@ -344,6 +376,18 @@ const {geoMercator} = window.d3;
       }));
       const saved=separate-shared;
       const euros=saved*cost-fee;
+      const impact={
+        distance:Math.max(0,saved).toFixed(2)+' km',
+        fuel:Math.max(0,saved*usage).toFixed(2)+' L',
+        emissions:Math.max(0,saved*usage*2.68).toFixed(2)+' kg',
+        cost:'€'+Math.abs(euros).toFixed(2)
+      };
+      for (const [name,value] of Object.entries(impact)) {
+        root.querySelector('[data-impact="'+name+'"]').textContent=comparison.hasParcels?value:'—';
+      }
+      const costLabel=root.querySelector('[data-cost-label]');
+      costLabel.textContent=euros<0?'Additional operating cost':'Operating cost saved';
+      costLabel.parentElement.classList.toggle('cost-increase',euros<0);
       form.savings.textContent=comparison.hasParcels?
         'Shared route: '+Math.max(0,saved).toFixed(2)+' fewer km · '+Math.max(0,saved*usage).toFixed(2)+
         ' L less fuel · '+Math.max(0,saved*usage*2.68).toFixed(2)+' kg less tailpipe CO₂ · €'+
@@ -355,7 +399,7 @@ const {geoMercator} = window.d3;
       context.lineWidth=3.5;
       context.lineJoin='round';
       const paints=form.scenario.value==='independent'
-        ? comparison.ownRoutes.map(({route},i)=>[route,i?'#783a91':'#bd5d0b',i?[6,6]:[]])
+        ? comparison.ownRoutes.map(({route},i)=>[route,i?'#c986ff':'#ffb96a',i?[6,6]:[]])
         : [[scenario.route,color('--viz-series-1','--blue'),[]]];
       for (const [route,stroke,dash] of paints) {
         context.strokeStyle=stroke;
@@ -363,6 +407,11 @@ const {geoMercator} = window.d3;
         for (const line of route.lines) {
           context.beginPath();
           line.forEach((point,i)=>{const [x,y]=project(point);if(i) context.lineTo(x,y);else context.moveTo(x,y);});
+          context.strokeStyle='#101619';
+          context.lineWidth=7;
+          context.stroke();
+          context.strokeStyle=stroke;
+          context.lineWidth=3.5;
           context.stroke();
         }
       }
@@ -415,6 +464,17 @@ const {geoMercator} = window.d3;
     const color = (name, fallback) => theme.getPropertyValue(name).trim() || theme.getPropertyValue(fallback).trim();
     ctx.fillStyle = color('--muted', '--background');
     ctx.fillRect(0, 0, width, height);
+    const aerial=aerialToggle.getAttribute('aria-pressed')==='true';
+    if (aerial) {
+      for (const {image,northwest,southeast} of photos) {
+        if (!image.complete || !image.naturalWidth) continue;
+        const [left,top]=projection(northwest), [right,bottom]=projection(southeast);
+        if (right<0 || bottom<0 || left>width || top>height) continue;
+        ctx.drawImage(image,left,top,right-left,bottom-top);
+      }
+      ctx.fillStyle='rgba(9,24,24,.24)';
+      ctx.fillRect(0,0,width,height);
+    }
     districtPaths = districtGeometry.features.map(feature => {
       const path = new Path2D();
       for (const ring of feature.geometry.coordinates) {
@@ -436,7 +496,7 @@ const {geoMercator} = window.d3;
       ['street','--muted-foreground',.24,.65], ['road','--foreground',.39,1.05],
       ['rail','--foreground',.42,1.25], ['water','--blue',.92,2.4]
     ]) {
-      ctx.globalAlpha = opacity;
+      ctx.globalAlpha = aerial ? opacity*.62 : opacity;
       ctx.strokeStyle = color(token, '--foreground');
       ctx.lineWidth = weight;
       ctx.setLineDash(layer === 'rail' ? [4,4] : []);
@@ -488,14 +548,23 @@ const {geoMercator} = window.d3;
     }
     simulator.paint(ctx, projection, color);
     for (const place of carrierPlaces) {
+      const hub=place.category!=='Locker' && place.category!=='Pickup shop';
       const [x,y] = projection(place.position);
+      if(x<0||x>width||y<0||y>height) continue;
       ctx.beginPath();
-      ctx.arc(x,y,place===activeCarrier?9:5,0,Math.PI*2);
+      ctx.arc(x,y,place===activeCarrier?10:hub?8:4,0,Math.PI*2);
       ctx.fillStyle = place.brand==='DHL'?'#ffcd38':'#4ea9db';
       ctx.strokeStyle = '#172d29';
       ctx.lineWidth = place===activeCarrier?3:1;
       ctx.fill();
       ctx.stroke();
+      if (hub) {
+        ctx.font='600 12px system-ui';
+        ctx.fillStyle='#13222b';
+        ctx.textAlign='center';
+        ctx.fillText(place.brand==='DHL'?'D':'H',x,y+4);
+        ctx.textAlign='start';
+      }
     }
     const pointPositions = places.map(([,point]) => projection(point));
     const markerRects = [];
@@ -525,6 +594,12 @@ const {geoMercator} = window.d3;
       const left = x-ctx.measureText(name).width/2;
       [[0,0],[0,-17],[0,17],[-18,9],[18,9]].some(([dx,dy]) => label(name,left+dx,y+dy));
     }
+    for (const place of carrierPlaces) {
+      if(place.category==='Locker' || place.category==='Pickup shop') continue;
+      const [x,y]=projection(place.position);
+      label(place.name.replace('Zustellbasis ','').replace('Logistik-Center ',''),x+13,y+4);
+    }
+    tracking.project(projection,width,height);
   }
   select.addEventListener('change', () => {
     if (select.value.startsWith('district:')) chooseDistrict(select.value.slice(9), true);
@@ -534,17 +609,6 @@ const {geoMercator} = window.d3;
     zoom = Math.min(60, Math.max(.8, zoom * Number(button.dataset.zoom)));
     draw();
   }));
-  root.querySelector('[data-reset]').addEventListener('click', () => {
-    pitched = false;
-    view3d.setAttribute('aria-pressed','false');
-    center = [...home];
-    zoom = 1;
-    activeDistrict = '';
-    select.value = '';
-    detail.textContent = 'Select a district or landmark.';
-    buttons.forEach(button => button.setAttribute('aria-pressed', 'false'));
-    draw();
-  });
   view3d.addEventListener('click', async () => {
     if (pitched) {
       pitched = false;
@@ -552,7 +616,7 @@ const {geoMercator} = window.d3;
     } else {
       view3d.disabled = true;
       try {
-        if (!buildingIndex) buildingIndex = indexBuildings(await loadJSON('/data/buildings.json'));
+        if (!buildingIndex) await loadBuildings();
       } catch {
         detail.textContent = 'Building data could not load. Try again to open the 3D view.';
         return;
@@ -569,6 +633,10 @@ const {geoMercator} = window.d3;
     view3d.setAttribute('aria-pressed',String(pitched));
     draw();
   });
+  aerialToggle.addEventListener('click',()=>{
+    aerialToggle.setAttribute('aria-pressed',String(aerialToggle.getAttribute('aria-pressed')!=='true'));
+    draw();
+  });
   canvas.addEventListener('pointerdown', event => {
     canvas.setPointerCapture(event.pointerId);
     drag = {x:event.clientX, y:event.clientY, projection, moved:false};
@@ -576,10 +644,11 @@ const {geoMercator} = window.d3;
   canvas.addEventListener('pointermove', event => {
     if (!drag) return;
     if (!drag.moved && Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<5) return;
+    if(!drag.moved) tracking.stopFollowing();
     drag.moved = true;
     center = drag.projection.invert([width / 2 + drag.x - event.clientX, height / 2 + drag.y - event.clientY]);
-    center[0] = Math.max(7.67, Math.min(8, center[0]));
-    center[1] = Math.max(51.57, Math.min(51.75, center[1]));
+    center[0] = Math.max(7.30, Math.min(8.09, center[0]));
+    center[1] = Math.max(51.45, Math.min(52.23, center[1]));
     draw();
   });
   canvas.addEventListener('pointerup', event => {
@@ -604,17 +673,20 @@ const {geoMercator} = window.d3;
   }
   new ResizeObserver(draw).observe(canvas);
   root.querySelector('[data-mode]').addEventListener('change', draw);
-  detail.textContent = 'Click the map to add a parcel.';
+  detail.textContent = 'Choose a destination street or switch to map placement.';
   simulator.recalculate();
+  for (const {image} of photos) image.addEventListener('load',draw);
+  loadBuildings().then(draw).catch(()=>{detail.textContent='Building data could not load.';});
   root.addEventListener('carrier:layer', event => {
     carrierPlaces = event.detail;
     if (!carrierPlaces.includes(activeCarrier)) activeCarrier = undefined;
     draw();
   });
   root.addEventListener('carrier:focus', event => {
+    tracking.stopFollowing();
     activeCarrier = event.detail;
     center = [...activeCarrier.position];
-    zoom = Math.max(zoom, 3);
+    zoom = activeCarrier.regional ? 1.4 : 3;
     root.querySelector('[data-mode]').value = 'inspect';
     showCarrier(activeCarrier);
   });

@@ -11,6 +11,7 @@ const count = document.getElementById('carrier-count');
 const list = document.getElementById('carrier-list');
 const root = document.getElementById('hamm-logistics-map');
 const layer = document.getElementById('carrier-layer');
+const hubSelect = root.querySelector('[data-hub]');
 
 function link(label, url) {
   const element = document.createElement('a');
@@ -32,6 +33,11 @@ try {
   const [mapped,facilities] = await Promise.all([data('carriers'),data('facilities')]);
   // The old Radbod building is historical. The current Uentrop entry is sourced above.
   const places = [...facilities, ...mapped.filter(place => place.category !== 'Depot')];
+  const hubs=facilities.filter(place=>place.position);
+  for (const [index,place] of hubs.entries()) hubSelect.add(new Option(place.name,String(index)));
+  hubSelect.addEventListener('change',()=>{
+    if (hubSelect.value!=='') root.dispatchEvent(new CustomEvent('carrier:focus',{detail:hubs[Number(hubSelect.value)]}));
+  });
   function render() {
     const query = search.value.toLocaleLowerCase('de');
     const visible = places.filter(place =>
@@ -48,7 +54,7 @@ try {
       address.textContent = [place.brand,place.category,place.address].filter(Boolean).join(' · ');
       const actions = document.createElement('div');
       actions.className = 'viz-row';
-      if (place.position && !place.regional) {
+      if (place.position) {
         const focus = document.createElement('button');
         focus.type = 'button';
         focus.textContent = 'Show on Hamm map';
@@ -73,7 +79,7 @@ try {
     showLayer();
     function showLayer() {
       root.dispatchEvent(new CustomEvent('carrier:layer',{detail:layer.checked ?
-        visible.filter(place=>place.position && !place.regional) : []}));
+        [...new Set([...hubs,...visible.filter(place=>place.position)])] : hubs}));
     }
     layer.onchange = showLayer;
   }

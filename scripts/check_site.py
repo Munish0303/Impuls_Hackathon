@@ -19,12 +19,26 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(f'http://127.0.0.1:{server.server_port}/')
     page.wait_for_function("document.querySelector('[data-results]').textContent.includes('16.4 km / 4 stops')")
+    assert page.get_by_role('button',name='City view').count()==0
+    assert page.locator('[data-impact=distance]').inner_text()=='11.94 km'
+    assert page.evaluate("document.fonts.ready.then(() => document.fonts.check('700 18px Manrope') && document.fonts.check('400 14px Inter'))")
+    if os.getenv('HAMM_TEST_SCREENSHOT'):
+        page.screenshot(path=os.environ['HAMM_TEST_SCREENSHOT'])
+    page.get_by_text('Route breakdown and assumptions').click()
+    page.get_by_text('Map editing and pickup options').click()
     page.locator('[data-scenario]').select_option('door')
     assert 'Hamm Hbf' not in page.locator('[data-stops]').inner_text()
     page.locator('[data-scenario]').select_option('independent')
     separate = page.locator('[data-stops]').inner_text()
     assert 'Amazon Depot' in separate and 'Hermes Depot' in separate
-    print(page.locator('[data-savings]').inner_text())
+    page.locator('[data-follow]').select_option('Hermes')
+    assert page.get_by_role('button',name='Follow Hermes van').get_attribute('aria-pressed') == 'true'
+    page.wait_for_function("document.querySelector('[data-fleet]').textContent.includes('0.2 km')", timeout=10000)
+    if page.get_by_role('button',name='Pause').is_visible():
+        page.get_by_role('button',name='Pause').click()
+    fleet = page.locator('[data-fleet]').inner_text()
+    page.wait_for_timeout(350)
+    assert page.locator('[data-fleet]').inner_text()==fleet
     page.locator('[data-fee]').fill('100')
     assert 'higher' in page.locator('[data-savings]').inner_text()
     page.locator('[data-fee]').fill('0')
@@ -36,6 +50,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.locator('[data-street]').fill('Münsterstraße')
     page.get_by_role('button',name='Add street parcel').click()
     assert 'Hermes at Münsterstraße' in page.locator('[data-manifest]').inner_text()
+    if page.get_by_role('button',name='3D buildings').get_attribute('aria-pressed')=='true':
+        page.get_by_role('button',name='3D buildings').click()
     page.get_by_role('button',name='3D buildings').click()
     page.wait_for_function("document.querySelector('[data-3d]').getAttribute('aria-pressed') === 'true'")
     assert page.locator('canvas').evaluate("""canvas => {
@@ -44,6 +60,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
         return false;
     }""")
     page.get_by_role('button',name='3D buildings').click()
+    page.locator('[data-hub]').select_option(label='Hermes Logistik-Center Greven')
+    assert 'Greven' in page.locator('[data-map-status]').inner_text()
+    assert page.locator('[data-map-place]').inner_text()=='Greven'
     page.locator('#carrier-brand').select_option('Hermes')
     page.get_by_role('heading', name='Hermes Logistik-Center Greven').wait_for()
     assert not page.get_by_role('heading', name='DHL Zustellbasis Hamm-Uentrop').is_visible()
@@ -57,6 +76,6 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.set_viewport_size({'width': 375, 'height': 850})
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     assert not errors, errors
-    print('Route simulation, carrier filters, map focus and mobile layout passed.')
+    print('Moving vehicles, camera follow, playback, 3D rendering, hub focus and mobile layout passed.')
     browser.close()
     server.shutdown()

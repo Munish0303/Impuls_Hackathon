@@ -15,9 +15,10 @@
   },
   {
     "brand":"DHL","category":"Depot","name":"DHL Zustellbasis Kamen",
-    "address":"Kamen Karree 18, 59174 Kamen",
+    "address":"Kamen Karree 18, 59174 Kamen","position":[7.67377,51.56638],"regional":true,"mapTitle":"Kamen",
     "note":"Nearby mechanized delivery base. Outside the Hamm routing area.",
-    "source":"https://www.paketda.de/dhl-zustellbasis-kamen.html"
+    "source":"https://www.paketda.de/dhl-zustellbasis-kamen.html",
+    "map":"https://www.openstreetmap.org/way/1131236354"
   },
   {
     "brand":"DHL","category":"Depot","name":"Deutsche Post Zustellstützpunkt Kamen-Technopark",
@@ -33,7 +34,7 @@
   },
   {
     "brand":"Hermes","category":"Sorting hub","name":"Hermes Logistik-Center Greven",
-    "address":"Otto-Lilienthal-Straße 34, 48268 Greven (AirportPark FMO)","position":[7.69608,52.12560],"regional":true,
+    "address":"Otto-Lilienthal-Straße 34, 48268 Greven (AirportPark FMO)","position":[7.69608,52.12560],"regional":true,"mapTitle":"Greven",
     "note":"Regional parcel sorting hub documented by Hermes. Outside the Hamm routing area.",
     "source":"https://newsroom.hermesworld.com/fuer-die-zukunft-geruestet-hermes-eroeffnet-verteilzentrum-am-flughafen-muenster-osnabrueck-18043/",
     "map":"https://www.openstreetmap.org/way/663444735"
