@@ -642,7 +642,7 @@ const {geoMercator} = window.d3;
       return [x,height/2+(y-height/2)*pitch];
     };
     projection.invert = ([x,y]) => flat.invert([x,height/2+(y-height/2)/pitch]);
-    const theme = getComputedStyle(root);
+    const theme = getComputedStyle(canvas);
     const color = (name, fallback) => theme.getPropertyValue(name).trim() || theme.getPropertyValue(fallback).trim();
     const aerial=aerialToggle.getAttribute('aria-pressed')==='true';
     ctx.fillStyle = color('--background','--muted');
