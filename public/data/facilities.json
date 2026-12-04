@@ -1,48 +1,24 @@
 [
   {
-    "brand":"DHL","category":"Depot","name":"DHL Zustellbasis Hamm-Uentrop",
-    "address":"K’Park-Straße 18, 59071 Hamm","position":[7.93158,51.67750],
-    "note":"Mechanized local delivery base. Operational facility.",
-    "source":"https://www.ing-dannenberg.de/wp-content/uploads/diverses/mappen/dhl_mechzb_hamm_de.pdf",
-    "map":"https://www.openstreetmap.org/way/345711447"
+    "brand": "DHL",
+    "category": "Depot",
+    "name": "DHL Zustellbasis Hamm-Uentrop",
+    "address": "K’Park-Straße 18, 59071 Hamm",
+    "position": [
+      7.93158,
+      51.6775
+    ],
+    "note": "Mechanized local delivery base. Operational facility.",
+    "source": "https://www.ing-dannenberg.de/wp-content/uploads/diverses/mappen/dhl_mechzb_hamm_de.pdf",
+    "map": "https://www.openstreetmap.org/way/345711447"
   },
   {
-    "brand":"DHL","category":"Warehouse","name":"DHL / Motul warehouse, Hamm-Weetfeld",
-    "address":"Inlogparc, Weetfelder Straße, Hamm",
-    "note":"Warehouse reported in 2017. Current operator unconfirmed.",
-    "source":"https://www.wa.de/hamm/pelkum-ort370530/deutsche-post-group-betreibt-inlogparc-hamm-weetfeld-eine-zwischenlager-produkte-firma-motul-8680144.html",
-    "map":"https://www.openstreetmap.org/way/250914069"
-  },
-  {
-    "brand":"DHL","category":"Depot","name":"DHL Zustellbasis Kamen",
-    "address":"Kamen Karree 18, 59174 Kamen","position":[7.67377,51.56638],"regional":true,"mapTitle":"Kamen",
-    "note":"Nearby mechanized delivery base. Outside the Hamm routing area.",
-    "source":"https://www.paketda.de/dhl-zustellbasis-kamen.html",
-    "map":"https://www.openstreetmap.org/way/1131236354"
-  },
-  {
-    "brand":"DHL","category":"Depot","name":"Deutsche Post Zustellstützpunkt Kamen-Technopark",
-    "address":"Herbert-Wehner-Straße 21, 59174 Kamen",
-    "note":"Nearby combined mail and parcel delivery base. Outside the Hamm routing area.",
-    "source":"https://www.kamen-web.de/index.php/lokalnachrichten.html?start=16282"
-  },
-  {
-    "brand":"DHL","category":"Depot","name":"Deutsche Post delivery site Werl",
-    "address":"Runtestraße 21, 59457 Werl",
-    "note":"Deutsche Post delivery work listed at this address. Outside the Hamm routing area.",
-    "source":"https://kreis-soest.praktikum-nrw.de/node/335645"
-  },
-  {
-    "brand":"Hermes","category":"Sorting hub","name":"Hermes Logistik-Center Greven",
-    "address":"Otto-Lilienthal-Straße 34, 48268 Greven (AirportPark FMO)","position":[7.69608,52.12560],"regional":true,"mapTitle":"Greven",
-    "note":"Regional parcel sorting hub documented by Hermes. Outside the Hamm routing area.",
-    "source":"https://newsroom.hermesworld.com/fuer-die-zukunft-geruestet-hermes-eroeffnet-verteilzentrum-am-flughafen-muenster-osnabrueck-18043/",
-    "map":"https://www.openstreetmap.org/way/663444735"
-  },
-  {
-    "brand":"Hermes","category":"Depot","name":"Hermes Depot Dortmund",
-    "address":"Berliner Straße 72, 44143 Dortmund",
-    "note":"Documented in a Hermes certificate valid through 2023. Current depot status and Hamm service coverage unconfirmed.",
-    "source":"https://www.hermesworld.com/remote/content/gesellschaften/htl/nachhaltigkeit/20201210-hg-iso-14001-inkl-anhang-gueltig-bis-28122023-de.pdf#page=4"
+    "brand": "DHL",
+    "category": "Warehouse",
+    "name": "DHL / Motul warehouse, Hamm-Weetfeld",
+    "address": "Inlogparc, Weetfelder Straße, Hamm",
+    "note": "Warehouse reported in 2017. Current operator unconfirmed.",
+    "source": "https://www.wa.de/hamm/pelkum-ort370530/deutsche-post-group-betreibt-inlogparc-hamm-weetfeld-eine-zwischenlager-produkte-firma-motul-8680144.html",
+    "map": "https://www.openstreetmap.org/way/250914069"
   }
 ]

@@ -1,6 +1,7 @@
 import {indexBuildings,paintBuildings} from './buildings.js';
 import {createTracking,roadDistance} from './vehicles.js';
 import {planMicrohubs,microhubImpact} from './microhubs.js';
+import {cityBoundary} from './city-boundary.js';
 
 const {geoMercator} = window.d3;
   async function loadJSON(path) {
@@ -25,12 +26,12 @@ const {geoMercator} = window.d3;
   }
   const geometry = await loadJSON('/data/geometry.json');
   const districtGeometry = await loadJSON('/data/districts.json');
+  const city = cityBoundary(districtGeometry.features);
   const microhubSites = await loadJSON('/data/microhubs.json');
   const view3d = root.querySelector('[data-3d]');
   let buildingIndex, pitched = true, previousView;
   const aerialToggle=root.querySelector('[data-aerial]');
   const photos=[
-    ['region',[7.30,52.23],[8.09,51.45]],
     ['hamm',[7.64,51.77],[8.03,51.555]],
     ['centre',[7.772,51.711],[7.86,51.656]]
   ].map(([name,northwest,southeast])=>{
@@ -50,8 +51,9 @@ const {geoMercator} = window.d3;
   const streetButton = addressForm.querySelector('button');
   streetButton.disabled = true;
   loadJSON('/data/streets.json').then(streets => {
-    const lookup = new Map(Object.entries(streets).map(([name,point])=>[name.toLocaleLowerCase('de'),{name,point}]));
-    root.querySelector('#hamm-streets').append(...Object.keys(streets).map(name=>new Option(name,name)));
+    const local=Object.entries(streets).filter(([,point])=>city.contains(point));
+    const lookup = new Map(local.map(([name,point])=>[name.toLocaleLowerCase('de'),{name,point}]));
+    root.querySelector('#hamm-streets').append(...local.map(([name])=>new Option(name,name)));
     streetButton.disabled = false;
     addressForm.addEventListener('submit', event => {
       event.preventDefault();
@@ -154,6 +156,10 @@ const {geoMercator} = window.d3;
     function graphNode(point) {
       const id = key(point);
       if (!byCoordinate.has(id)) {
+        if (!city.contains(point)) {
+          byCoordinate.set(id,-1);
+          return -1;
+        }
         byCoordinate.set(id, nodes.length);
         nodes.push({point, edges:new Map()});
       }
@@ -163,7 +169,7 @@ const {geoMercator} = window.d3;
       for (let i=1;i<line.length;i++) {
         const from = graphNode(line[i-1]), to = graphNode(line[i]);
         const meters = distance(line[i-1],line[i]);
-        if (from === to) continue;
+        if (from<0 || to<0 || from===to) continue;
         nodes[from].edges.set(to,meters);
         nodes[to].edges.set(from,meters);
       }
@@ -465,6 +471,7 @@ const {geoMercator} = window.d3;
       return true;
     }
     function place(point,mode,street) {
+      if (!city.contains(point)) {detail.textContent='Choose a location inside Hamm’s city boundary.';return false;}
       const id=snap(point);
       if (id<0) {detail.textContent='Choose a spot within 500 m of a connected mapped road.';return false;}
       history.push(state);
@@ -637,19 +644,10 @@ const {geoMercator} = window.d3;
     projection.invert = ([x,y]) => flat.invert([x,height/2+(y-height/2)/pitch]);
     const theme = getComputedStyle(root);
     const color = (name, fallback) => theme.getPropertyValue(name).trim() || theme.getPropertyValue(fallback).trim();
-    ctx.fillStyle = color('--muted', '--background');
-    ctx.fillRect(0, 0, width, height);
     const aerial=aerialToggle.getAttribute('aria-pressed')==='true';
-    if (aerial) {
-      for (const {image,northwest,southeast} of photos) {
-        if (!image.complete || !image.naturalWidth) continue;
-        const [left,top]=projection(northwest), [right,bottom]=projection(southeast);
-        if (right<0 || bottom<0 || left>width || top>height) continue;
-        ctx.drawImage(image,left,top,right-left,bottom-top);
-      }
-      ctx.fillStyle='rgba(9,24,24,.24)';
-      ctx.fillRect(0,0,width,height);
-    }
+    ctx.fillStyle = color('--background','--muted');
+    ctx.fillRect(0, 0, width, height);
+    const cityPath=new Path2D();
     districtPaths = districtGeometry.features.map(feature => {
       const path = new Path2D();
       for (const ring of feature.geometry.coordinates) {
@@ -660,8 +658,23 @@ const {geoMercator} = window.d3;
         });
         path.closePath();
       }
+      cityPath.addPath(path);
       return [feature.properties.name, path];
     });
+    ctx.save();
+    ctx.clip(cityPath);
+    ctx.fillStyle=color('--muted','--background');
+    ctx.fillRect(0,0,width,height);
+    if (aerial) {
+      for (const {image,northwest,southeast} of photos) {
+        if (!image.complete || !image.naturalWidth) continue;
+        const [left,top]=projection(northwest), [right,bottom]=projection(southeast);
+        if (right<0 || bottom<0 || left>width || top>height) continue;
+        ctx.drawImage(image,left,top,right-left,bottom-top);
+      }
+      ctx.fillStyle='rgba(9,24,24,.24)';
+      ctx.fillRect(0,0,width,height);
+    }
     for (const [name, path] of districtPaths) {
       ctx.globalAlpha = name === activeDistrict ? .21 : .035;
       ctx.fillStyle = color('--viz-series-1', '--blue');
@@ -774,6 +787,7 @@ const {geoMercator} = window.d3;
       const [x,y]=projection(place.position);
       label(place.name.replace('Zustellbasis ','').replace('Logistik-Center ',''),x+13,y+4);
     }
+    ctx.restore();
     tracking.project(projection,width,height);
   }
   select.addEventListener('change', () => {
@@ -822,8 +836,9 @@ const {geoMercator} = window.d3;
     if(!drag.moved) tracking.stopFollowing();
     drag.moved = true;
     center = drag.projection.invert([width / 2 + drag.x - event.clientX, height / 2 + drag.y - event.clientY]);
-    center[0] = Math.max(7.30, Math.min(8.09, center[0]));
-    center[1] = Math.max(51.45, Math.min(52.23, center[1]));
+    const [west,south,east,north]=city.bounds;
+    center[0] = Math.max(west,Math.min(east,center[0]));
+    center[1] = Math.max(south,Math.min(north,center[1]));
     draw();
   });
   canvas.addEventListener('pointerup', event => {
@@ -861,7 +876,7 @@ const {geoMercator} = window.d3;
     tracking.stopFollowing();
     activeCarrier = event.detail;
     center = [...activeCarrier.position];
-    zoom = activeCarrier.regional ? 1.4 : 3;
+    zoom = 3;
     root.querySelector('[data-mode]').value = 'inspect';
     showCarrier(activeCarrier);
   });

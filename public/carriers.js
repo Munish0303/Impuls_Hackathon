@@ -1,3 +1,5 @@
+import {cityBoundary} from './city-boundary.js';
+
 async function data(file) {
   const response = await fetch('/data/' + file + '.json');
   if (!response.ok) throw new Error('Location data could not be loaded');
@@ -30,10 +32,12 @@ function mapLink(place) {
 }
 
 try {
-  const [mapped,facilities] = await Promise.all([data('carriers'),data('facilities')]);
+  const [mapped,facilities,districts] = await Promise.all([data('carriers'),data('facilities'),data('districts')]);
+  const city=cityBoundary(districts.features);
   // The old Radbod building is historical. The current Uentrop entry is sourced above.
-  const places = [...facilities, ...mapped.filter(place => place.category !== 'Depot')];
-  const hubs=facilities.filter(place=>place.position);
+  const places = [...facilities, ...mapped.filter(place => place.category !== 'Depot')]
+    .filter(place=>!place.position || city.contains(place.position));
+  const hubs=places.filter(place=>place.position && (place.category==='Depot' || place.category==='Sorting hub'));
   for (const [index,place] of hubs.entries()) hubSelect.add(new Option(place.name,String(index)));
   hubSelect.addEventListener('change',()=>{
     if (hubSelect.value!=='') root.dispatchEvent(new CustomEvent('carrier:focus',{detail:hubs[Number(hubSelect.value)]}));

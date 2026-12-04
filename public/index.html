@@ -27,7 +27,7 @@
     </div>
     <div class="map-search">
       <select aria-label="Find a district or landmark"></select>
-      <select data-hub aria-label="Find a DHL or Hermes facility"><option value="">DHL / Hermes hubs</option></select>
+      <select data-hub aria-label="Find a carrier facility"><option value="">Carrier facilities</option></select>
       <button type="button" class="microhub-shortcut" data-show-microhubs aria-pressed="false">Microhubs &amp; e-bikes</button>
     </div>
     <div class="map-tools" aria-label="Map controls">
@@ -61,6 +61,10 @@
         <button type="button" data-restart>Restart</button>
         <select data-speed aria-label="Playback speed"><option value="15">15×</option><option value="30" selected>30×</option><option value="60">60×</option></select>
       </div>
+      <div class="route-timeline">
+        <div><label for="route-timeline">Simulated time</label><span data-timeline-time>00:00 / 00:00</span></div>
+        <input id="route-timeline" type="range" min="0" max="1000" value="0" data-timeline disabled>
+      </div>
       <label class="sr-only" for="vehicle-follow">Follow vehicle</label>
       <select id="vehicle-follow" data-follow><option value="">Follow a vehicle…</option></select>
       <div data-fleet class="fleet"></div>
@@ -91,8 +95,11 @@
           <label>School pickup radius<select data-radius><option value="400">400 m</option><option value="800" selected>800 m</option><option value="1200">1.2 km</option><option value="1600">1.6 km</option></select></label>
           <label class="form-check"><input id="carrier-layer" type="checkbox"> Show carrier locations</label>
           <div class="viz-row"><button type="button" data-undo>Undo</button><button type="button" data-clear>Clear parcels</button><button type="button" data-demo>Reset example</button></div>
-          <ul data-manifest class="parcel-list" aria-label="Parcels and return pickups"></ul>
         </div>
+      </details>
+      <details class="parcel-manifest">
+        <summary>Parcel list and returns</summary>
+        <ul data-manifest class="parcel-list" aria-label="Parcels and return pickups"></ul>
       </details>
     </section>
     <section class="panel-section" aria-labelledby="comparison-heading">
@@ -130,7 +137,7 @@
 
     <section id="carriers" aria-labelledby="carrier-title">
       <h2 id="carrier-title">Carrier locations</h2>
-      <p>Browse mapped points around Hamm and documented regional facilities. Check the carrier’s finder for current public pickup locations and hours.</p>
+      <p>Browse carrier locations inside Hamm. Check the carrier’s finder for current public pickup locations and hours.</p>
       <div class="viz-row">
         <label>Carrier <select id="carrier-brand"><option value="">All carriers</option><option>DHL</option><option>Hermes</option></select></label>
         <label>Facility type <select id="carrier-kind"><option value="">All types</option><option>Depot</option><option>Sorting hub</option><option>Warehouse</option><option>Locker</option><option>Pickup shop</option></select></label>
