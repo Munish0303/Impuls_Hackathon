@@ -42,12 +42,34 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.locator('h1').inner_text() == 'HAMM.Loop Logistics – das neutrale Bündelungs-Netzwerk für die letzte Meile in Hamm.'
     page.set_viewport_size({'width': 375, 'height': 850})
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    benefits = page.locator('#carrier-benefits')
+    assert benefits.locator('h3').all_text_contents() == [
+        'Gebündelte Zustellung', 'Innenstadtzugang', 'Weniger Fehlzustellungen',
+        'Fahrermangel', 'Skalierbarkeit', 'Markenreputation',
+    ]
+    stakeholders = page.locator('.stakeholder-benefits')
+    assert stakeholders.locator('h4').all_text_contents() == [
+        'Betreiber', 'Stadt und Umwelt', 'Empfänger und lokale Arbeitskräfte',
+    ]
+    assert 'Schätzung für Hamm-Mitte' in page.locator('.hero-note').inner_text()
+    assert 'Die Schätzung umfasst Fahrten im Zustellgebiet.' in page.locator('#calculator .fineprint').inner_text()
     page.locator('[data-calc] [name=carriers]').fill('2')
     assert '2 Paketdienste' in page.locator('[data-out="note"]').inner_text()
     page.get_by_role('button', name='English', exact=True).click()
     assert page.locator('html').get_attribute('lang') == 'en'
     assert page.get_by_role('button', name='English', exact=True).get_attribute('aria-pressed') == 'true'
     assert page.locator('h1').inner_text() == 'HAMM.Loop Logistics – the neutral consolidation network for last-mile delivery in Hamm.'
+    assert benefits.locator('h3').all_text_contents() == [
+        'Consolidated delivery', 'City-centre access', 'Fewer failed deliveries',
+        'Driver shortages', 'Scalability', 'Brand reputation',
+    ]
+    assert stakeholders.locator('h4').all_text_contents() == [
+        'Operator', 'City and environment', 'Recipients and local workers',
+    ]
+    assert 'Planned online options' in stakeholders.inner_text()
+    assert 'Estimate for Hamm-Mitte' in page.locator('.hero-note').inner_text()
+    assert 'these figures are estimates' in page.locator('#calculator .fineprint').inner_text()
+    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     assert page.locator('[data-calc] [name=carriers]').input_value() == '2'
     assert '2 carriers' in page.locator('[data-out="note"]').inner_text()
     page.locator('.scenario-links a[href="/demo/?scenario=office"]').click()
