@@ -1,3 +1,4 @@
+import {t, onLanguageChange} from './language.js';
 import {cityBoundary} from './city-boundary.js';
 
 async function data(file) {
@@ -32,7 +33,11 @@ try {
   root.addEventListener('carrier:ready',showLayer);
   showLayer();
 } catch {
-  hubSelect.options[0].textContent = 'Carrier facilities unavailable';
+  const renderError = () => {
+    hubSelect.options[0].textContent = t('Carrier facilities unavailable', 'Standorte der Paketdienste nicht verfügbar');
+  };
+  renderError();
+  onLanguageChange(renderError);
   hubSelect.disabled = true;
   layer.disabled = true;
 }

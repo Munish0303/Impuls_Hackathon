@@ -30,10 +30,44 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     threading.Thread(target=server.serve_forever, daemon=True).start()
     edge = Path(os.environ['ProgramFiles(x86)']) / 'Microsoft/Edge/Application/msedge.exe'
     browser = playwright.chromium.launch(executable_path=edge)
-    page = browser.new_page(viewport={'width': 1200, 'height': 850})
+    context = browser.new_context(viewport={'width': 1200, 'height': 850})
+    page = context.new_page()
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     root = f'http://127.0.0.1:{server.server_port}'
+
+    # ---- German default and in-place switching across both pages ----
+    page.goto(root + '/')
+    assert page.locator('html').get_attribute('lang') == 'de'
+    assert page.locator('h1').inner_text() == 'HAMM.Loop Logistics – das neutrale Bündelungs-Netzwerk für die letzte Meile in Hamm.'
+    page.set_viewport_size({'width': 375, 'height': 850})
+    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    page.locator('[data-calc] [name=carriers]').fill('2')
+    assert '2 Paketdienste' in page.locator('[data-out="note"]').inner_text()
+    page.get_by_role('button', name='English', exact=True).click()
+    assert page.locator('html').get_attribute('lang') == 'en'
+    assert page.get_by_role('button', name='English', exact=True).get_attribute('aria-pressed') == 'true'
+    assert page.locator('h1').inner_text() == 'HAMM.Loop Logistics – the neutral consolidation network for last-mile delivery in Hamm.'
+    assert page.locator('[data-calc] [name=carriers]').input_value() == '2'
+    assert '2 carriers' in page.locator('[data-out="note"]').inner_text()
+    page.locator('.scenario-links a[href="/demo/?scenario=office"]').click()
+    page.wait_for_function("document.querySelector('[data-manifest-count]').textContent.startsWith('48 deliveries')")
+    assert page.locator('html').get_attribute('lang') == 'en'
+    assert page.locator('[data-preset="office"]').get_attribute('aria-pressed') == 'true'
+    page.locator('[data-timeline]').press('End')
+    time = page.locator('[data-timeline]').input_value()
+    page.get_by_role('button', name='Deutsch', exact=True).click()
+    assert page.locator('html').get_attribute('lang') == 'de'
+    assert page.locator('[data-manifest-count]').inner_text().startswith('48 Zustellungen')
+    assert 'von 48 Paketen' in page.locator('[data-pickup-summary]').inner_text()
+    assert ',' in page.locator('[data-impact="distance"]').inner_text()
+    assert page.locator('[data-timeline]').input_value() == time
+    assert page.locator('[data-preset="office"]').get_attribute('aria-pressed') == 'true'
+    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    page.reload()
+    page.wait_for_function("document.querySelector('[data-manifest-count]').textContent.startsWith('48 Zustellungen')")
+    page.get_by_role('button', name='English', exact=True).click()
+    page.set_viewport_size({'width': 1200, 'height': 850})
 
     # ---- Base case: 48 sampled addresses, feeder van and cargo e-bikes ----
     page.goto(root + '/demo/')
@@ -283,7 +317,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
         page.get_by_role('button',name='Microhubs & e-bikes').click()
 
     # ---- Home page ----
-    value = browser.new_page(viewport={'width': 1280, 'height': 800})
+    value = context.new_page()
+    value.set_viewport_size({'width': 1280, 'height': 800})
     value.on('pageerror', lambda error: errors.append(str(error)))
     page.get_by_role('link', name='Benefits').click()
     page.wait_for_url(root + '/')

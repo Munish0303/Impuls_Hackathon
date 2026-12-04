@@ -302,7 +302,7 @@ for hub in hubs:
 x, y = project(STATION)
 sites.append(f'<g class="map-site station" transform="translate({fmt(x)} {fmt(y)})"><rect x="-6" y="-6" width="12" height="12" rx="3"/></g>')
 lines.append('<g class="map-sites">' + ''.join(sites) + '</g>')
-hub_labels = {'mitte': ('Hamm Hbf', 10, 18), 'heessen': ('Heessen hub', 10, -8), 'norden': ('Norden hub', -10, -9), 'westen': ('Westen hub', -10, 16)}
+hub_labels = {'mitte': ('Hamm Hbf', 10, 18), 'heessen': ('Mikrodepot Heessen', 10, -8), 'norden': ('Mikrodepot Norden', -10, -9), 'westen': ('Mikrodepot Westen', -10, 16)}
 label_text = []
 for hub in hubs:
     name, dx, dy = hub_labels[hub['id']]

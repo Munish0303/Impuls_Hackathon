@@ -8,6 +8,7 @@
       51.67847
     ],
     "rationale": "Test a small service unit near the station for the dense city-center round. The existing Radstation indicates local cargo-bike infrastructure.",
+    "rationaleDe": "Ein kleiner Standort in Bahnhofsnähe dient als Ausgangspunkt für die dichte Innenstadt-Tour. Die vorhandene Radstation bietet Infrastruktur für Lastenräder.",
     "source": "https://www.hamm.de/radstation-hamm",
     "shop": {
       "name": "DHL Paketshop 663 · Hamm Kiosk",
@@ -28,6 +29,7 @@
       51.70474
     ],
     "rationale": "Test a north-side base near the district market. A local round can start north of the Lippe and canal after one consolidated feeder handoff.",
+    "rationaleDe": "Ein Standort am Heessener Markt ermöglicht nach einer gebündelten Übergabe eine lokale Tour nördlich von Lippe und Kanal.",
     "source": "https://www.hamm.de/tourismus/einkaufen/wochenmaerkte",
     "shop": {
       "name": "Hermes PaketShop · Maler Fachmarkt",
@@ -48,6 +50,7 @@
       51.690608
     ],
     "rationale": "Proposed street-level site near Stadtteilzentrum Hamm-Norden. The city recorded 2,261 residents/km² in this Sozialraum in 2022. This trial uses Bahnhofstraße 1c as the feeder collection point.",
+    "rationaleDe": "Vorgeschlagener ebenerdiger Standort am Stadtteilzentrum Hamm-Norden. Die Stadt zählte 2022 in diesem Sozialraum 2.261 Einwohner pro km². Als Abholpunkt für den Zubringer dient im Modell die Bahnhofstraße 1c.",
     "source": "https://www.hamm.de/gesellschaft-soziales-gesundheit/stadtteilarbeit/stadtteilzentren",
     "shop": {
       "name": "DHL Paketshop 663 · Hamm Kiosk",
@@ -68,6 +71,7 @@
       51.674312
     ],
     "rationale": "Proposed street-level site near Stadtteilzentrum Hamm-Westen. The city recorded 1,913 residents/km² in this Sozialraum in 2022. This trial uses Bahnhofstraße 1c as the feeder collection point.",
+    "rationaleDe": "Vorgeschlagener ebenerdiger Standort am Stadtteilzentrum Hamm-Westen. Die Stadt zählte 2022 in diesem Sozialraum 1.913 Einwohner pro km². Als Abholpunkt für den Zubringer dient im Modell die Bahnhofstraße 1c.",
     "source": "https://www.hamm.de/gesellschaft-soziales-gesundheit/stadtteilarbeit/stadtteilzentren",
     "shop": {
       "name": "DHL Paketshop 663 · Hamm Kiosk",

@@ -1,13 +1,14 @@
+import {t, language, formatNumber} from './language.js';
 export const pace = 32_000/3600;
 export const stopSeconds = 20;
 export const returnSeconds = 15;
 const speeds = {van:pace,bike:18_000/3600,person:20_000/3600};
-const statusText = {
-  van:{returning:'Returning to depot',done:'Back at depot'},
-  bike:{returning:'Returning to microhub',done:'Back at microhub'},
-  person:{returning:'Taking the parcel home',done:'Parcel collected'},
-};
-const km = meters => (meters/1000).toFixed(1)+' km';
+const statusText = () => ({
+  van:{returning:t('Returning to depot', "Rückfahrt zum Depot"),done:t('Back at depot', "Zurück im Depot")},
+  bike:{returning:t('Returning to microhub', "Rückfahrt zum Mikrodepot"),done:t('Back at microhub', "Zurück im Mikrodepot")},
+  person:{returning:t('Taking the parcel home', "Paket auf dem Heimweg"),done:t('Parcel collected', "Paket abgeholt")},
+});
+const km = meters => formatNumber(meters/1000,1,false)+' km';
 function clock(seconds) {
   const total=Math.floor(seconds);
   const minutes=String(Math.floor(total/60)%60).padStart(2,'0');
@@ -15,7 +16,7 @@ function clock(seconds) {
   return total>=3600?Math.floor(total/3600)+':'+minutes+':'+remainder:minutes+':'+remainder;
 }
 
-function itinerary(route, returns, distance, {stops=[],delay=0,kind='van',waitLabel='Waiting for the feeder van'}) {
+function itinerary(route, returns, distance, {stops=[],delay=0,kind='van',waitLabel=t('Waiting for the feeder van', "Warten auf den Zubringer")}) {
   const stages=[], handoffs=[];
   let time=0, meters=0;
   const speed=speeds[kind];
@@ -50,7 +51,7 @@ function itinerary(route, returns, distance, {stops=[],delay=0,kind='van',waitLa
 
 function sample(trip, elapsed) {
   if (!trip.stages.length) return null;
-  if (elapsed>=trip.time) return {point:trip.stages.at(-1).to,meters:trip.meters,status:statusText[trip.kind].done};
+  if (elapsed>=trip.time) return {point:trip.stages.at(-1).to,meters:trip.meters,status:trip.status.done};
   let low=0,high=trip.stages.length-1;
   while (low<high) {
     const mid=(low+high)>>1;
@@ -64,8 +65,8 @@ function sample(trip, elapsed) {
   return {
     point:stage.from.map((value,i)=>value+(stage.to[i]-value)*fraction),
     meters:startMeters+(stage.meters-startMeters)*fraction,
-    status:stage.moving?(stage.leg===trip.returnLeg?statusText[trip.kind].returning:'To stop '+(stage.leg+1)):
-      stage.label || (stage.returns?'Collecting '+stage.returns+(stage.returns===1?' return':' returns'):'Delivering at stop '+(stage.leg+1)),
+    status:stage.moving?(stage.leg===trip.returnLeg?trip.status.returning:t('To stop ', "Fahrt zu Stopp ")+(stage.leg+1)):
+      stage.label || (stage.returns?t('Collecting ', 'Abholung von ')+stage.returns+(stage.returns===1?t(' return', " Retoure"):t(' returns', " Retouren")):t('Delivering at stop ', "Zustellung an Stopp ")+(stage.leg+1)),
   };
 }
 
@@ -82,16 +83,15 @@ export function createTracking(root, focus, distance) {
   let duration=0;
   const options = () => {
     play.disabled=restart.disabled=!duration;
-    const action=playing&&elapsed<duration?'Pause':elapsed>=duration&&duration?'Replay':'Play';
+    const action=playing&&elapsed<duration?'Pause':elapsed>=duration&&duration?t('Replay', "Erneut abspielen"):t('Play', "Abspielen");
     if (play.textContent!==action) play.textContent=action;
     const position=Math.min(elapsed,duration);
     timeline.value=duration?Math.round(position/duration*Number(timeline.max)):0;
     timeline.style.setProperty('--playhead',(duration?position/duration*100:0)+'%');
     const readout=clock(position)+' / '+clock(duration);
-    if (timelineTime.textContent!==readout) {
-      timelineTime.textContent=readout;
-      timeline.setAttribute('aria-valuetext',clock(position)+' of '+clock(duration));
-    }
+    if (timelineTime.textContent!==readout) timelineTime.textContent=readout;
+    const timeLabel = clock(position)+t(' of ', ' von ')+clock(duration);
+    if (timeline.getAttribute('aria-valuetext')!==timeLabel) timeline.setAttribute('aria-valuetext',timeLabel);
     return duration;
   };
   function paint() {
@@ -155,13 +155,15 @@ export function createTracking(root, focus, distance) {
   return {
     stopFollowing:()=>setFollow(''),
     project(project,width,height) {projection=project;mapSize=[width,height];paint();},
-    setRoutes(routes) {
-      const key=JSON.stringify(routes.map(({id,name,route,returns,stops,delay,after})=>
-        [id,name,route.order,returns,stops?.map(({label,seconds,returns})=>[label,seconds,returns]),delay,after]));
+    setRoutes(routes, preservePlayback) {
+      const key=JSON.stringify([language,routes.map(({id,name,route,returns,stops,delay,after})=>
+        [id,name,route.order,returns,stops?.map(({label,seconds,returns})=>[label,seconds,returns]),delay,after])]);
       if (key===routeKey) return;
       routeKey=key;
-      elapsed=0;
-      followedId='';
+      if (!preservePlayback) {
+        elapsed=0;
+        followedId='';
+      }
       layer.replaceChildren();
       list.replaceChildren();
       // Trips that start after another vehicle's handover (a recipient
@@ -175,6 +177,7 @@ export function createTracking(root, focus, distance) {
       }
       vehicles=routes.flatMap(({id,name,color,route})=>{
         const trip=trips.get(id);
+        trip.status=statusText()[trip.kind];
         if (!trip.time) return [];
         trip.returnLeg=route.lines.length-1;
         const marker=document.createElement('button');
@@ -182,7 +185,7 @@ export function createTracking(root, focus, distance) {
         marker.className='vehicle-marker';
         marker.dataset.kind=trip.kind;
         marker.style.setProperty('--vehicle-color',color);
-        marker.setAttribute('aria-label','Follow '+name);
+        marker.setAttribute('aria-label',t('Follow '+name, name+' auf der Karte verfolgen'));
         marker.setAttribute('aria-pressed','false');
         marker.innerHTML=trip.kind==='person'
           ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.6"/><path d="M12 8v7m0 0-3.5 6M12 15l3.5 6M7 11.5h10"/></svg>'
@@ -197,7 +200,7 @@ export function createTracking(root, focus, distance) {
         const cardButton=document.createElement('button');
         cardButton.type='button';
         cardButton.className='vehicle-card-button';
-        cardButton.setAttribute('aria-label','Track '+name);
+        cardButton.setAttribute('aria-label',t('Track '+name, name+' verfolgen'));
         cardButton.setAttribute('aria-pressed','false');
         cardButton.addEventListener('click',()=>setFollow(followedId===id?'':id));
         const title=document.createElement('strong');
@@ -208,7 +211,7 @@ export function createTracking(root, focus, distance) {
         distanceLine.className='vehicle-distance';
         const progress=document.createElement('progress');
         progress.max=100;
-        progress.setAttribute('aria-label',name+' route progress');
+        progress.setAttribute('aria-label',t(name+' route progress', 'Tourfortschritt: '+name));
         cardButton.append(title,distanceLine,statusLine);
         row.append(cardButton,progress);
         list.append(row);
@@ -219,9 +222,10 @@ export function createTracking(root, focus, distance) {
       if (!vehicles.length) {
         const empty=document.createElement('p');
         empty.className='fleet-empty';
-        empty.textContent='Add a parcel destination to start a route.';
+        empty.textContent=t('Add a parcel destination to start a route.', "Fügen Sie eine Zustelladresse hinzu, um eine Tour zu starten.");
         list.append(empty);
       }
+      if (preservePlayback) setFollow(followedId,false);
       paint();
       start();
     },

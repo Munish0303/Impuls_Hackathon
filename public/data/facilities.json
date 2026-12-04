@@ -9,6 +9,7 @@
       51.6775
     ],
     "note": "Mechanized local delivery base. Operational facility.",
+    "noteDe": "Mechanisierte Zustellbasis in Betrieb.",
     "source": "https://www.ing-dannenberg.de/wp-content/uploads/diverses/mappen/dhl_mechzb_hamm_de.pdf",
     "map": "https://www.openstreetmap.org/way/345711447"
   },
@@ -40,8 +41,10 @@
     "brand": "DHL",
     "category": "Warehouse",
     "name": "DHL / Motul warehouse, Hamm-Weetfeld",
+    "nameDe": "DHL- / Motul-Lager in Hamm-Weetfeld",
     "address": "Inlogparc, Weetfelder Straße, Hamm",
     "note": "Warehouse reported in 2017. Current operator unconfirmed.",
+    "noteDe": "Lagerstandort laut Bericht aus dem Jahr 2017. Der aktuelle Betreiber ist unbestätigt.",
     "source": "https://www.wa.de/hamm/pelkum-ort370530/deutsche-post-group-betreibt-inlogparc-hamm-weetfeld-eine-zwischenlager-produkte-firma-motul-8680144.html",
     "map": "https://www.openstreetmap.org/way/250914069"
   }

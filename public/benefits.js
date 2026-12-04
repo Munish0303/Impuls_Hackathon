@@ -1,6 +1,6 @@
 import {carriers} from './carrier-partners.js';
+import {t, onLanguageChange, formatNumber as number, formatEuro} from './language.js';
 
-const number = (value, digits = 0) => value.toLocaleString('en-GB', {maximumFractionDigits: digits, minimumFractionDigits: digits});
 const tonnes = kg => number(kg / 1000, kg < 100000 ? 1 : 0) + ' t';
 const set = (selector, text) => document.querySelectorAll(selector).forEach(element => { element.textContent = text; });
 
@@ -10,9 +10,10 @@ const example = [['Amazon', 13.82], ['Hermes', 15.46], ['GLS', 11.31], ['DPD', 8
 const sharedKm = 17.99;
 const costPerKm = 0.65;
 const margin = 0.20;
-const euro = value => '€' + value.toFixed(2);
+const euro = value => formatEuro(value, 2);
 const standalone = example.map(([, km]) => km * costPerKm);
 const standaloneTotal = standalone.reduce((sum, value) => sum + value, 0);
+const totalKm = example.reduce((sum, [, km]) => sum + km, 0);
 const operatorPrice = sharedKm * costPerKm * (1 + margin);
 const payShare = operatorPrice / standaloneTotal;
 const cells = texts => texts.map(text => {
@@ -20,23 +21,24 @@ const cells = texts => texts.map(text => {
   cell.textContent = text;
   return cell;
 });
-document.querySelector('[data-split-rows]').replaceChildren(...example.map(([brand, km], i) => {
-  const row = document.createElement('tr');
-  const name = document.createElement('td');
-  const dot = document.createElement('span');
-  dot.className = 'carrier-dot';
-  dot.style.background = carriers[brand].color;
-  name.append(dot, brand);
-  const pays = standalone[i] * payShare;
-  row.append(name, ...cells([km.toFixed(2) + ' km', euro(standalone[i]), euro(pays), euro(standalone[i] - pays)]));
-  return row;
-}));
-const totalKm = example.reduce((sum, [, km]) => sum + km, 0);
-const total = document.createElement('tr');
-total.append(...cells(['All four', totalKm.toFixed(2) + ' km', euro(standaloneTotal), euro(operatorPrice), euro(standaloneTotal - operatorPrice)]));
-document.querySelector('[data-split-total]').replaceChildren(total);
-set('[data-split-saving]', Math.round((1 - payShare) * 100) + '%');
-set('[data-margin-label]', Math.round(margin * 100) + '%');
+function renderSplit() {
+  document.querySelector('[data-split-rows]').replaceChildren(...example.map(([brand, km], i) => {
+    const row = document.createElement('tr');
+    const name = document.createElement('td');
+    const dot = document.createElement('span');
+    dot.className = 'carrier-dot';
+    dot.style.background = carriers[brand].color;
+    name.append(dot, brand);
+    const pays = standalone[i] * payShare;
+    row.append(name, ...cells([number(km, 2) + ' km', euro(standalone[i]), euro(pays), euro(standalone[i] - pays)]));
+    return row;
+  }));
+  const total = document.createElement('tr');
+  total.append(...cells([t('All four', 'Alle vier'), number(totalKm, 2) + ' km', euro(standaloneTotal), euro(operatorPrice), euro(standaloneTotal - operatorPrice)]));
+  document.querySelector('[data-split-total]').replaceChildren(total);
+  set('[data-split-saving]', Math.round((1 - payShare) * 100) + '%');
+  set('[data-margin-label]', Math.round(margin * 100) + '%');
+}
 
 // ---- Yearly savings model ---------------------------------------------------
 // Tour length through n stops spread over area A ≈ 0.7124·√(n·A) (Beardwood,
@@ -47,8 +49,8 @@ const routeConstant = 0.7124 * 1.3;
 const growth = 4370 / 3520;                 // BPEX: national parcels 2025 vs. 2018
 const mitteStops = 2100 * growth;           // ICEM 2018, Hamm-Mitte stops per day
 const scopes = {
-  mitte: {area: 10.9, stops: mitteStops, label: 'Hamm-Mitte'},
-  city: {area: 226, stops: mitteStops * 180849 / 35906, label: 'all of Hamm'},
+  mitte: {area: 10.9, stops: mitteStops},
+  city: {area: 226, stops: mitteStops * 180849 / 35906},
 };
 const speed = 32;                           // km/h, as in the simulator
 const dieselCO2 = 2.68;                     // kg per litre
@@ -70,15 +72,17 @@ function estimate({scope, carriers: k, share, days, cost, litres, electric}) {
 // Headline and environment figures use the default assumptions.
 const base = estimate(defaults);
 const city = estimate({...defaults, scope: 'city'});
-set('[data-hero="cut"]', '−' + Math.round((1 - base.shared / base.separate) * 100) + '%');
-set('[data-hero="euro"]', '€' + number(Math.round(base.euro / 100) * 100));
-set('[data-hero="co2"]', tonnes(base.co2));
-set('[data-env="km"]', number(base.savedKm) + ' km');
-set('[data-env="co2-km"]', tonnes(base.co2Km));
-set('[data-env="co2-ev"]', '+' + tonnes(base.co2Ev));
-set('[data-env="total"]', tonnes(base.co2));
-set('[data-env="city"]', tonnes(city.co2));
-set('[data-env="share"]', number(city.co2 / 1000 / cityTarget * 100, 1) + '%');
+function renderHeadline() {
+  set('[data-hero="cut"]', '−' + Math.round((1 - base.shared / base.separate) * 100) + '%');
+  set('[data-hero="euro"]', formatEuro(Math.round(base.euro / 100) * 100));
+  set('[data-hero="co2"]', tonnes(base.co2));
+  set('[data-env="km"]', number(base.savedKm) + ' km');
+  set('[data-env="co2-km"]', tonnes(base.co2Km));
+  set('[data-env="co2-ev"]', '+' + tonnes(base.co2Ev));
+  set('[data-env="total"]', tonnes(base.co2));
+  set('[data-env="city"]', tonnes(city.co2));
+  set('[data-env="share"]', number(city.co2 / 1000 / cityTarget * 100, 1) + '%');
+}
 
 // ---- Calculator --------------------------------------------------------------
 const form = document.querySelector('[data-calc]');
@@ -104,19 +108,30 @@ function calculate() {
   const result = estimate(inputs);
 
   out('km').textContent = number(result.savedKm) + ' km';
-  out('euro').textContent = '€' + number(result.euro);
+  out('euro').textContent = formatEuro(result.euro);
   out('co2').textContent = tonnes(result.co2);
   out('hours').textContent = number(result.hours) + ' h';
-  out('note').textContent = 'In ' + result.area.label + ', ' + inputs.carriers + ' carriers with ' + Math.round(inputs.share * 100) +
-    '% of ' + number(result.area.stops) + ' daily stops drive ' + number(result.separate) + ' km a day today and ' + number(result.shared) +
-    ' km a day on shared routes (−' + Math.round((1 - result.shared / result.separate) * 100) + '%). Per carrier that is €' +
-    number(result.euro / inputs.carriers) + ' and ' + number(result.hours / inputs.carriers) + ' driver hours a year. CO₂: ' +
-    tonnes(result.co2Km) + ' from fewer kilometres' + (inputs.electric ? ' and ' + tonnes(result.co2Ev) + ' from electric vans' : '') +
-    ', ' + number(result.co2 / 1000 / cityTarget * 100, 2) + '% of the transport saving Hamm targets for 2030.';
+  const {carriers, electric} = inputs;
+  const share = Math.round(inputs.share * 100);
+  const cut = Math.round((1 - result.shared / result.separate) * 100);
+  const perCarrier = formatEuro(result.euro / carriers);
+  const hours = number(result.hours / carriers);
+  const targetShare = number(result.co2 / 1000 / cityTarget * 100, 2);
+  const electricSaving = electric ? t(` and ${tonnes(result.co2Ev)} from electric vans`, ` und ${tonnes(result.co2Ev)} durch E-Transporter`) : '';
+  out('note').textContent = t(
+    `In ${inputs.scope === 'city' ? 'all of Hamm' : 'Hamm-Mitte'}, ${carriers} carriers with ${share}% of ${number(result.area.stops)} daily stops drive ${number(result.separate)} km a day today and ${number(result.shared)} km a day on shared routes (−${cut}%). Per carrier that is ${perCarrier} and ${hours} driver hours a year. CO₂: ${tonnes(result.co2Km)} from fewer kilometres${electricSaving}, ${targetShare}% of the transport saving Hamm targets for 2030.`,
+    `In ${inputs.scope === 'city' ? 'ganz Hamm' : 'Hamm-Mitte'} fahren ${carriers} Paketdienste bei ${share} % von ${number(result.area.stops)} täglichen Stopps heute ${number(result.separate)} km pro Tag. Mit Bündelung sind es ${number(result.shared)} km (−${cut} %). Pro Paketdienst spart das jährlich ${perCarrier} und ${hours} Fahrerstunden. Die CO₂-Einsparung beträgt ${tonnes(result.co2Km)} durch kürzere Strecken${electricSaving}. Das entspricht ${targetShare} % des Hammer Einsparziels für den Verkehr bis 2030.`
+  );
 }
 form.addEventListener('input', calculate);
 form.addEventListener('change', calculate);
-calculate();
+function renderValues() {
+  renderSplit();
+  renderHeadline();
+  calculate();
+}
+renderValues();
+onLanguageChange(renderValues);
 
 // ---- Page effects -------------------------------------------------------------
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;

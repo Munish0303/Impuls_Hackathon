@@ -1,3 +1,4 @@
+import {t} from './language.js';
 export const transferSeconds=90;
 const shopSeconds=60;
 const bikeCapacity=12;
@@ -19,13 +20,13 @@ export function planMicrohubs({parcels,hubs,depot,brands,trees,roundTrip,routeFr
   const shops=new Map();
   for (const hub of active) {
     if (!shops.has(hub.shopNode)) {
-      shops.set(hub.shopNode,{node:hub.shopNode,label:'Collecting at '+hub.shop.address,seconds:shopSeconds});
+      shops.set(hub.shopNode,{node:hub.shopNode,label:t('Collecting at ', "Abholung bei ")+hub.shop.address,seconds:shopSeconds});
     }
   }
   const transfers=[
     ...shops.values(),
     ...active.filter(hub=>hub.bike.length).map(hub=>({
-      node:hub.node,label:'Unloading at '+hub.shortName,seconds:transferSeconds,hub,
+      node:hub.node,label:t('Unloading at ', "Entladen am Standort ")+hub.shortName,seconds:transferSeconds,hub,
       pickup:shops.get(hub.shopNode)
     }))
   ];
@@ -71,7 +72,7 @@ export function planMicrohubs({parcels,hubs,depot,brands,trees,roundTrip,routeFr
         position=index;
       }
     }
-    stops.splice(position,0,{node,label:'Delivering by van',seconds:20,returns:returnsAt(overflow,node)});
+    stops.splice(position,0,{node,label:t('Delivering by van', "Zustellung per Lieferwagen"),seconds:20,returns:returnsAt(overflow,node)});
   }
   const order=stops.length?[depot,...stops.map(stop=>stop.node),depot]:[depot];
   const feeder={stops,route:routeFromOrder(order,trees)};
@@ -89,16 +90,16 @@ export function planMicrohubs({parcels,hubs,depot,brands,trees,roundTrip,routeFr
     for (let start=0;start<sorted.length;start+=bikeCapacity) {
       if (start) {
         order.push(hub.node);
-        stops.push({label:'Reloading at '+hub.shortName,seconds:transferSeconds});
+        stops.push({label:t('Reloading at ', "Nachladen am Standort ")+hub.shortName,seconds:transferSeconds});
       }
       const batch=sorted.slice(start,start+bikeCapacity);
       if (batch.some(parcel=>parcel.id===hub.node)) {
         order.push(hub.node);
-        stops.push({label:'Handing over at '+hub.shortName,seconds:20,returns:returnsAt(batch,hub.node)});
+        stops.push({label:t('Handing over at ', "Übergabe am Standort ")+hub.shortName,seconds:20,returns:returnsAt(batch,hub.node)});
       }
       for (const node of drops(hub.node,batch)) {
         order.push(node);
-        stops.push({label:'Delivering by cargo e-bike',seconds:20,returns:returnsAt(batch,node)});
+        stops.push({label:t('Delivering by cargo e-bike', "Zustellung per E-Lastenrad"),seconds:20,returns:returnsAt(batch,node)});
       }
     }
     order.push(hub.node);
@@ -124,8 +125,8 @@ export function microhubImpact(plan, {fuel,cost,bikeRate,handling,hubFee,fee}) {
     euros:van*cost+bike*bikeRate+extra,
   });
   return [
-    row('Separate vans',km(plan.direct),0,0),
-    row('Coordinator + e-bikes',km([plan.feeder.route]),km(plan.bikes.map(bike=>bike.route)),
+    row(t('Separate vans', "Getrennte Lieferwagen"),km(plan.direct),0,0),
+    row(t('Coordinator + e-bikes', "Zubringer und E-Lastenräder"),km([plan.feeder.route]),km(plan.bikes.map(bike=>bike.route)),
       plan.bikes.length*hubFee+plan.bikeParcels*handling+fee),
   ];
 }

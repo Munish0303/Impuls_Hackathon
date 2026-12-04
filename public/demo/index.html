@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="/route-mark.svg" type="image/svg+xml">
-  <title>Live demo · Hamm Loop Logistics</title>
+  <title>Live-Demo · HAMM.Loop Logistics</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/map.css">
 </head>
@@ -13,79 +13,83 @@
   <header class="masthead">
     <div class="masthead-inner">
       <a class="brand" href="/">
-        <img class="brand-logo" src="/brand/hamm-loop-logo-720.png" alt="Hamm Loop Logistics" width="720" height="182">
+        <img class="brand-logo" src="/brand/hamm-loop-logo-720.png" alt="HAMM.Loop Logistics" width="720" height="182">
       </a>
-      <nav class="site-nav" aria-label="Site">
-        <a href="/">Benefits</a>
-        <a class="nav-cta" href="/demo/" aria-current="page">Live demo</a>
+      <nav class="site-nav" aria-label="Hauptnavigation">
+        <a href="/">Vorteile</a>
+        <a class="nav-cta" href="/demo/" aria-current="page">Live-Demo</a>
       </nav>
+      <div class="language-switch" role="group" aria-label="Sprache wählen">
+        <button type="button" lang="de" data-language="de" aria-label="Deutsch" aria-pressed="true">DE</button>
+        <button type="button" lang="en" data-language="en" aria-label="English" aria-pressed="false">EN</button>
+      </div>
     </div>
   </header>
   <main>
 <header class="workspace-heading">
-  <p class="eyebrow">Live route simulator</p>
-  <h1>Simulate a delivery day in Hamm</h1>
-  <p>Every scenario starts from 48 delivery addresses sampled from OpenStreetMap buildings in Hamm and routed on the city's road network. Pick a real-life scenario, watch it play, and compare it with today's separate vans.</p>
+  <p class="eyebrow">Live-Routensimulator</p>
+  <h1>Einen Zustelltag in Hamm simulieren</h1>
+  <p>Jedes Szenario verwendet 48 ausgewählte Zustelladressen aus OpenStreetMap und das echte Hammer Straßennetz. Wählen Sie ein praxisnahes Szenario und vergleichen Sie es mit den heutigen Einzeltouren.</p>
 </header>
 <section class="scenario-bar" aria-labelledby="scenario-bar-heading">
-  <h2 id="scenario-bar-heading" class="sr-only">Real-life scenarios</h2>
+  <h2 id="scenario-bar-heading" class="sr-only">Praxisnahe Szenarien</h2>
   <div class="scenario-cards">
     <button type="button" class="scenario-card" data-preset="ebikes" aria-pressed="true" style="--c:#14967F">
       <span class="scenario-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h6.5l3 7.5M9 9 7.6 6H5.5M12.5 16.5 15.5 9M14 6h2.5"/></svg></span>
-      <span class="scenario-text"><span class="scenario-tag">Base case</span><strong>Shared round + e-bikes</strong><small>Feeder van and four cargo e-bikes</small></span>
+      <span class="scenario-text"><span class="scenario-tag">Basisszenario</span><strong>Gemeinsame Tour + E-Lastenräder</strong><small>Zubringer und vier E-Lastenräder</small></span>
     </button>
     <button type="button" class="scenario-card" data-preset="office" aria-pressed="false" style="--c:#F59E0B">
       <span class="scenario-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V4h10v17M14 9h6v12M2 21h20M7.5 8h3M7.5 12h3M7.5 16h3M17 13v.01M17 17v.01"/></svg></span>
-      <span class="scenario-text"><strong>Office drop</strong><small>Parcels to work at the Technisches Rathaus</small></span>
+      <span class="scenario-text"><strong>Abholung im Büro</strong><small>Pakete zum Arbeitsplatz im Technischen Rathaus</small></span>
     </button>
     <button type="button" class="scenario-card" data-preset="hbf" aria-pressed="false" style="--c:#E85D4A">
       <span class="scenario-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="13" rx="3"/><path d="M6 10h12M9 13v.01M15 13v.01M9 19l-2 2.5M15 19l2 2.5M8.5 19h7"/></svg></span>
-      <span class="scenario-text"><strong>Hamm Hbf Paketstation</strong><small>Station lockers for commuters and missed deliveries</small></span>
+      <span class="scenario-text"><strong>Paketstation am Hammer Hauptbahnhof</strong><small>Schließfächer für Pendler und verpasste Zustellungen</small></span>
     </button>
     <button type="button" class="scenario-card" data-preset="today" aria-pressed="false" style="--c:#64748B">
       <span class="scenario-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 7h11v9H2zM13 10.5h3.5L19 13.5V16h-6"/><circle cx="6" cy="17" r="1.8"/><circle cx="16" cy="17" r="1.8"/><path d="M21 6.5h1.5M20 9.5h2.5"/></svg></span>
-      <span class="scenario-text"><strong>Today: separate vans</strong><small>Each carrier drives its own round</small></span>
+      <span class="scenario-text"><strong>Heute: getrennte Touren</strong><small>Jeder Paketdienst fährt seine eigene Tour</small></span>
     </button>
     <button type="button" class="scenario-card" data-preset="custom" aria-pressed="false" style="--c:#1E293B">
       <span class="scenario-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21.5s-6.5-5.7-6.5-11.5a6.5 6.5 0 0 1 13 0c0 5.8-6.5 11.5-6.5 11.5ZM12 7v6M9 10h6"/></svg></span>
-      <span class="scenario-text"><strong>Your own route</strong><small>Add parcels by street or on the map</small></span>
+      <span class="scenario-text"><strong>Ihre eigene Tour</strong><small>Pakete per Straßenname oder auf der Karte hinzufügen</small></span>
     </button>
   </div>
 </section>
-<section id="hamm-logistics-map" aria-label="Hamm delivery simulator">
+<section id="hamm-logistics-map" aria-label="Zustellsimulator für Hamm">
   <div class="map-workspace">
   <div class="map-stage">
     <div class="hamm-frame">
-      <canvas role="img" aria-label="Map of Hamm with simulated delivery routes"></canvas>
+      <canvas role="img" aria-label="Karte von Hamm mit simulierten Zustelltouren"></canvas>
       <div class="hamm-pins"></div>
       <div class="vehicle-layer" data-vehicle-layer></div>
     </div>
     <div class="map-search">
-      <select data-map-search aria-label="Find a district or landmark"></select>
-      <select data-hub aria-label="Find a carrier facility"><option value="">Carrier facilities</option></select>
-      <button type="button" class="microhub-shortcut" data-show-microhubs aria-pressed="false">Microhubs &amp; e-bikes</button>
+      <select data-map-search aria-label="Stadtbezirk oder Ort finden"></select>
+      <select data-hub aria-label="Standort eines Paketdienstes finden"><option value="">Standorte der Paketdienste</option></select>
+      <button type="button" class="microhub-shortcut" data-show-microhubs aria-pressed="false">Mikrodepots und E-Lastenräder</button>
     </div>
-    <div class="map-tools" aria-label="Map controls">
-      <div class="map-north" aria-label="North is up"><span>N</span><svg viewBox="0 0 16 19" aria-hidden="true"><path d="M8 1 14 16 8 12 2 16Z" fill="currentColor"/><path d="M8 1v11l6 4Z" fill="#709e95"/></svg></div>
+    <div class="map-tools" aria-label="Kartensteuerung">
+      <div class="map-north" aria-label="Norden ist oben"><span>N</span><svg viewBox="0 0 16 19" aria-hidden="true"><path d="M8 1 14 16 8 12 2 16Z" fill="currentColor"/><path d="M8 1v11l6 4Z" fill="#709e95"/></svg></div>
       <div class="map-tool-group">
-        <button type="button" data-zoom="1.5" aria-label="Zoom in">+</button>
-        <button type="button" data-zoom="0.667" aria-label="Zoom out">−</button>
+        <button type="button" data-zoom="1.5" aria-label="Vergrößern">+</button>
+        <button type="button" data-zoom="0.667" aria-label="Verkleinern">−</button>
       </div>
     </div>
     <div class="map-place"><strong data-map-place>Hamm</strong><p data-map-status role="status"></p></div>
     <div class="map-credit">
       <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
-      <a href="https://hamm.opendata.ruhr/dataset/stadtbezirksgrenzen-der-stadt-hamm">Boundaries: Stadt Hamm</a>
+      <a href="https://hamm.opendata.ruhr/dataset/stadtbezirksgrenzen-der-stadt-hamm">Stadtbezirksgrenzen der Stadt Hamm</a>
     </div>
   </div>
     <section class="route-impact" aria-labelledby="comparison-heading">
-      <h2 id="comparison-heading">Route impact</h2>
-      <p class="comparison-caption" data-comparison-caption>Shared route vs. separate vans</p>
+      <h2 id="comparison-heading">Wirkung der Tour</h2>
+      <p class="comparison-caption" data-comparison-caption>Gemeinsame Tour im Vergleich zu einzelnen Lieferwagen</p>
       <dl class="impact-summary">
-        <div><dt data-distance-label>Distance saved</dt><dd data-impact="distance">—</dd></div>
-        <div><dt data-fuel-label>Diesel saved</dt><dd data-impact="fuel">—</dd></div>
-        <div><dt data-emissions-label>Tailpipe CO₂ saved</dt><dd data-impact="emissions">—</dd></div>
-        <div><dt data-cost-label>Operating cost saved</dt><dd data-impact="cost">—</dd></div>
+        <div><dt data-distance-label>Eingesparte Strecke</dt><dd data-impact="distance">—</dd></div>
+        <div><dt data-fuel-label>Eingesparter Diesel</dt><dd data-impact="fuel">—</dd></div>
+        <div><dt data-emissions-label>Vermiedenes CO₂ aus dem Auspuff</dt><dd data-impact="emissions">—</dd></div>
+        <div><dt data-cost-label>Eingesparte Betriebskosten</dt><dd data-impact="cost">—</dd></div>
       </dl>
       <div class="impact-bars" data-impact-bars>
         <div class="impact-bar" data-bar="base"><span class="bar-label"></span><span class="bar-track"><span class="bar-van"></span><span class="bar-bike"></span></span><span class="bar-value"></span></div>
@@ -94,147 +98,147 @@
       <p data-savings class="sr-only" role="status"></p>
     </section>
   </div>
-  <aside class="control-panel" aria-label="Simulation controls">
-    <section class="panel-section scenario-story" aria-label="About this scenario">
+  <aside class="control-panel" aria-label="Simulationssteuerung">
+    <section class="panel-section scenario-story" aria-label="Über dieses Szenario">
       <article data-story="ebikes">
-        <p class="story-kicker">Base case</p>
-        <h2>Shared round + cargo e-bikes</h2>
-        <p>One coordinator van collects the partner carriers' parcels, unloads at four proposed microhubs, and cargo e-bikes ride the last kilometres. Addresses more than 3 km from a hub by road stay on the van. Route impact compares this with each carrier driving its own van to the same addresses. Both sides also stop at the PaketShops that feed the hubs, so the separate vans drive further here than in the Today view.</p>
+        <p class="story-kicker">Basisszenario</p>
+        <h2>Gemeinsame Tour mit E-Lastenrädern</h2>
+        <p>Ein zentraler Zubringer sammelt die Pakete der Partner ein und entlädt sie an vier vorgeschlagenen Mikrodepots. E-Lastenräder übernehmen die letzten Kilometer. Adressen mit mehr als 3 km Straßenentfernung zum Mikrodepot bleiben beim Lieferwagen. Als Vergleich fährt jeder Paketdienst mit einem eigenen Lieferwagen dieselben Adressen an. Beide Varianten fahren auch die Paketshops an, die die Mikrodepots versorgen. Deshalb sind die Einzeltouren hier länger als im Szenario „Heute“.</p>
         <ul class="data-notes">
-          <li><a href="https://www.openstreetmap.org/copyright">48 addresses</a> drawn from OpenStreetMap buildings, weighted by floor area</li>
-          <li><a href="https://www.boersen-zeitung.de/unternehmen-branchen/netzagentur-amazon-zustellung-pakete">19 Amazon · 11 Hermes · 11 DPD · 7 GLS</a>, within the Bundesnetzagentur market ranges</li>
-          <li><a href="/#sources">About 2,600 stops a day</a> in Hamm-Mitte (ICEM 2018 + 24% growth). This round is one sample.</li>
+          <li><a href="https://www.openstreetmap.org/copyright">48 Adressen</a> aus OpenStreetMap-Gebäuden, gewichtet nach Geschossfläche</li>
+          <li><a href="https://www.boersen-zeitung.de/unternehmen-branchen/netzagentur-amazon-zustellung-pakete">19 Amazon · 11 Hermes · 11 DPD · 7 GLS</a>, innerhalb der Marktanteilsspannen der Bundesnetzagentur</li>
+          <li><a href="/#sources">Rund 2.600 Stopps pro Tag</a> in Hamm-Mitte (ICEM 2018 + 24 % Wachstum). Die Tour zeigt eine Stichprobe.</li>
         </ul>
       </article>
       <article data-story="office" hidden>
-        <p class="story-kicker">Real-life scenario</p>
-        <h2>Office drop at the Technisches Rathaus</h2>
-        <p>Recipients who work by the Technisches Rathaus have private parcels delivered to reception and take them home after work. The van stops once instead of at each doorstep. Their extra driving counts as zero because they commute anyway.</p>
-        <label class="rate-control"><span>Recipients who opt in <output data-rate-out="office">20%</output></span><input type="range" min="0" max="60" step="1" value="20" data-rate="office"></label>
+        <p class="story-kicker">Praxisszenario</p>
+        <h2>Abholung im Technischen Rathaus</h2>
+        <p>Wer im Umfeld des Technischen Rathauses arbeitet, lässt private Pakete zum Empfang liefern und nimmt sie nach Feierabend mit. Der Lieferwagen hält einmal für mehrere Empfänger. Da diese ohnehin pendeln, wird keine zusätzliche Fahrt angesetzt.</p>
+        <label class="rate-control"><span>Teilnehmende Empfänger <output data-rate-out="office">20%</output></span><input type="range" min="0" max="60" step="1" value="20" data-rate="office"></label>
         <ul class="data-notes">
-          <li>Opt-in rate is an assumption: there is no survey for Hamm yet.</li>
-          <li>Same 48 addresses and carrier mix as the base case.</li>
+          <li>Die Teilnahmequote ist geschätzt. Für Hamm liegt noch keine Befragung vor.</li>
+          <li>Dieselben 48 Adressen und Paketdienstanteile wie im Basisszenario.</li>
         </ul>
       </article>
       <article data-story="hbf" hidden>
-        <p class="story-kicker">Real-life scenario</p>
-        <h2>Hamm Hbf Paketstation</h2>
-        <p>A carrier-neutral Paketstation at Willy-Brandt-Platz. Recipients who pass the station choose it. When nobody is home, the van puts the parcel in the locker on the same round instead of coming back tomorrow.</p>
-        <label class="rate-control"><span>Choose station pickup <output data-rate-out="station">4%</output></span><input type="range" min="0" max="30" step="1" value="4" data-rate="station"></label>
-        <label class="rate-control"><span>Not home at the first attempt <output data-rate-out="away">7%</output></span><input type="range" min="0" max="25" step="1" value="7" data-rate="away"></label>
+        <p class="story-kicker">Praxisszenario</p>
+        <h2>Paketstation am Hammer Hauptbahnhof</h2>
+        <p>Eine anbieterneutrale Paketstation am Willy-Brandt-Platz. Wer ohnehin am Bahnhof vorbeikommt, kann dort abholen. Ist niemand zu Hause, legt der Lieferwagen das Paket auf derselben Tour in die Station.</p>
+        <label class="rate-control"><span>Abholung am Bahnhof wählen <output data-rate-out="station">4%</output></span><input type="range" min="0" max="30" step="1" value="4" data-rate="station"></label>
+        <label class="rate-control"><span>Beim ersten Versuch nicht zu Hause <output data-rate-out="away">7%</output></span><input type="range" min="0" max="25" step="1" value="7" data-rate="away"></label>
         <ul class="data-notes">
-          <li><a href="/#sources">4% of German parcels</a> already go to Paketstations (BPEX KEP study 2026)</li>
-          <li><a href="https://onlinemarktplatz.de/76233/die-fuehrenden-fuenf-paketdienstleister-in-18-deutschen-regionen-auf-den-pruefstand/">92–93% first-attempt delivery</a> for GLS, Hermes and DPD (BVOH/parcelLab study)</li>
-          <li><a href="https://de.wikipedia.org/wiki/Hamm_Hauptbahnhof">About 27,000 travellers and visitors</a> a day at Hamm Hbf (2019)</li>
+          <li><a href="/#sources">4 % der Pakete in Deutschland</a> gehen bereits an Paketstationen (BPEX-KEP-Studie 2026)</li>
+          <li><a href="https://onlinemarktplatz.de/76233/die-fuehrenden-fuenf-paketdienstleister-in-18-deutschen-regionen-auf-den-pruefstand/">92–93 % beim ersten Versuch zugestellt</a> bei GLS, Hermes und DPD (Studie von BVOH und parcelLab)</li>
+          <li><a href="https://de.wikipedia.org/wiki/Hamm_Hauptbahnhof">Rund 27.000 Reisende und Besucher</a> pro Tag am Hammer Hauptbahnhof (2019)</li>
         </ul>
       </article>
       <article data-story="today" hidden>
-        <p class="story-kicker">Baseline</p>
-        <h2>Today: separate carrier vans</h2>
-        <p>Amazon, Hermes, DPD and GLS each drive their own van from the depot to the same 48 addresses. Route impact shows how much shorter one shared van would be.</p>
+        <p class="story-kicker">Vergleichsbasis</p>
+        <h2>Heute: einzelne Lieferwagen</h2>
+        <p>Amazon, Hermes, DPD und GLS fahren jeweils mit einem eigenen Lieferwagen vom Depot zu denselben 48 Adressen. Die Auswertung zeigt, wie viel Strecke ein gemeinsamer Lieferwagen spart.</p>
         <ul class="data-notes">
-          <li><a href="/#sources">30 vans and 2,100 stops a day</a> served Hamm-Mitte in 2018 (ICEM)</li>
-          <li>Same 48 addresses and carrier mix as the base case.</li>
+          <li><a href="/#sources">30 Lieferwagen und 2.100 Stopps täglich</a> versorgten Hamm-Mitte im Jahr 2018 (ICEM)</li>
+          <li>Dieselben 48 Adressen und Paketdienstanteile wie im Basisszenario.</li>
         </ul>
       </article>
       <article data-story="custom" hidden>
-        <p class="story-kicker">Sandbox</p>
-        <h2>Your own route</h2>
-        <p>Start from an empty map. Add parcels by street or click the map, then switch the route scenario under Route simulator to compare.</p>
+        <p class="story-kicker">Freies Experiment</p>
+        <h2>Ihre eigene Tour</h2>
+        <p>Beginnen Sie mit einer leeren Karte. Fügen Sie Pakete per Straßenname oder Kartenklick hinzu und wechseln Sie im Routensimulator das Szenario zum Vergleich.</p>
       </article>
       <article data-story="other" hidden>
-        <p class="story-kicker">Custom view</p>
-        <h2>Route scenario changed</h2>
-        <p>You picked a route scenario under Route simulator. Choose a card above the map to load a real-life scenario again.</p>
+        <p class="story-kicker">Eigene Ansicht</p>
+        <h2>Routenszenario geändert</h2>
+        <p>Sie haben im Routensimulator ein Szenario ausgewählt. Wählen Sie eine Szenariokachel über der Karte, um wieder ein Praxisszenario zu laden.</p>
       </article>
     </section>
     <section class="panel-section parcels-panel">
-      <div class="panel-title"><span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z M4 7.5l8 4.5 8-4.5 M12 12v9 M8 5.25l8 4.5"/></svg></span><h2>Parcels</h2><span class="manifest-count" data-manifest-count></span></div>
+      <div class="panel-title"><span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z M4 7.5l8 4.5 8-4.5 M12 12v9 M8 5.25l8 4.5"/></svg></span><h2>Pakete</h2><span class="manifest-count" data-manifest-count></span></div>
       <form data-address-form>
-        <label>Carrier<select data-parcel-carrier></select></label>
-        <label><span>Street <span class="optional">(optional)</span></span><input data-street list="hamm-streets" type="text" placeholder="e.g. Bahnhofstraße" aria-label="Destination street (optional)"></label>
+        <label>Paketdienst<select data-parcel-carrier></select></label>
+        <label><span>Straße <span class="optional">(optional)</span></span><input data-street list="hamm-streets" type="text" placeholder="z. B. Bahnhofstraße" aria-label="Zielstraße (optional)"></label>
         <datalist id="hamm-streets"></datalist>
-        <label class="form-check return-option"><input data-return-pickup type="checkbox"> Collect a return</label>
+        <label class="form-check return-option"><input data-return-pickup type="checkbox"> Retoure mitnehmen</label>
         <div class="parcel-actions">
-          <button type="submit" class="primary">Add parcel</button>
-          <button type="button" data-pick-map aria-pressed="false">Pick on map</button>
+          <button type="submit" class="primary">Paket hinzufügen</button>
+          <button type="button" data-pick-map aria-pressed="false">Auf Karte auswählen</button>
         </div>
       </form>
-      <p class="parcel-hint">Click a numbered parcel on the map, or × in the parcel list, to remove it from the route.</p>
+      <p class="parcel-hint">Klicken Sie auf eine Paketnummer in der Karte oder auf × in der Paketliste, um das Paket aus der Tour zu entfernen.</p>
       <p data-parcel-status role="status"></p>
       <details>
-        <summary>Map editing and pickup options</summary>
+        <summary>Karte bearbeiten und Abholung einstellen</summary>
         <div class="field-stack">
-          <label>Map click action<select data-mode><option value="inspect">Inspect district</option><option value="parcel">Add parcel</option><option value="school">Place school pickup</option><option value="office">Place office pickup</option><option value="depot">Move depot</option></select></label>
-          <label class="form-check"><input data-eligible type="checkbox" checked> Allow school pickup for new parcels</label>
-          <label class="form-check"><input data-station type="checkbox"> Recipient already passes Hamm Hbf and chooses station pickup</label>
-          <label class="form-check"><input data-away type="checkbox"> Recipient not home at the first attempt</label>
-          <label class="form-check"><input data-office type="checkbox"> Recipient works at the modeled office and opts in</label>
-          <label>School pickup radius<select data-radius><option value="400">400 m</option><option value="800" selected>800 m</option><option value="1200">1.2 km</option><option value="1600">1.6 km</option></select></label>
-          <label class="form-check"><input id="carrier-layer" type="checkbox"> Show parcel shops and lockers</label>
-          <div class="viz-row"><button type="button" data-undo>Undo</button><button type="button" data-clear>Clear parcels</button><button type="button" data-demo>Reset scenario</button></div>
+          <label>Aktion beim Kartenklick<select data-mode><option value="inspect">Stadtbezirk ansehen</option><option value="parcel">Paket hinzufügen</option><option value="school">Schulabholpunkt setzen</option><option value="office">Büroabholpunkt setzen</option><option value="depot">Depot verschieben</option></select></label>
+          <label class="form-check"><input data-eligible type="checkbox" checked> Schulabholung für neue Pakete zulassen</label>
+          <label class="form-check"><input data-station type="checkbox"> Empfänger kommt ohnehin am Hauptbahnhof vorbei und wählt dort die Abholung</label>
+          <label class="form-check"><input data-away type="checkbox"> Empfänger ist beim ersten Versuch nicht zu Hause</label>
+          <label class="form-check"><input data-office type="checkbox"> Empfänger arbeitet am Beispielstandort und nimmt teil</label>
+          <label>Umkreis für Schulabholung<select data-radius><option value="400">400 m</option><option value="800" selected>800 m</option><option value="1200">1,2 km</option><option value="1600">1,6 km</option></select></label>
+          <label class="form-check"><input id="carrier-layer" type="checkbox"> Paketshops und Paketstationen anzeigen</label>
+          <div class="viz-row"><button type="button" data-undo>Rückgängig</button><button type="button" data-clear>Pakete löschen</button><button type="button" data-demo>Szenario zurücksetzen</button></div>
         </div>
       </details>
       <details class="parcel-manifest">
-        <summary>Parcel list and returns</summary>
-        <ul data-manifest class="parcel-list" aria-label="Parcels and return pickups"></ul>
+        <summary>Paketliste und Retouren</summary>
+        <ul data-manifest class="parcel-list" aria-label="Pakete und Retourenabholungen"></ul>
       </details>
     </section>
     <section class="panel-section">
-      <div class="panel-title"><span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h12v10H3z M15 10h3.5l2.5 3v3h-6"/><circle cx="7" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/></svg></span><h2>Route simulator</h2></div>
-      <label for="scenario">Route scenario<select id="scenario" aria-label="Route to display" data-scenario>
-        <option value="shared">Shared coordinator</option><option value="independent">Separate carrier vans</option>
-        <option value="microhubs">Microhubs &amp; cargo e-bikes</option>
-        <option value="paketstation">Hbf Paketstation (missed deliveries)</option>
-        <option value="combined">School + Hamm Hbf</option><option value="station">Hamm Hbf only</option>
-        <option value="school">School collection</option><option value="office">Office collection</option>
+      <div class="panel-title"><span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h12v10H3z M15 10h3.5l2.5 3v3h-6"/><circle cx="7" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/></svg></span><h2>Routensimulator</h2></div>
+      <label for="scenario">Routenszenario<select id="scenario" aria-label="Angezeigte Route" data-scenario>
+        <option value="shared">Gemeinsamer Zustelldienst</option><option value="independent">Separate Lieferwagen</option>
+        <option value="microhubs">Mikrodepots mit E-Lastenrädern</option>
+        <option value="paketstation">Paketstation am Hbf (verpasste Zustellungen)</option>
+        <option value="combined">Schule + Hamm Hbf</option><option value="station">Nur Hamm Hbf</option>
+        <option value="school">Abholung an der Schule</option><option value="office">Abholung am Arbeitsplatz</option>
       </select></label>
       <div class="field-stack pickup-model" data-pickup-model hidden>
         <p data-pickup-summary role="status"></p>
         <small data-pickup-location></small>
-        <label>Extra recipient driving per collected parcel (round-trip km)<input type="number" min="0" step="0.1" value="0" data-detour></label>
+        <label>Zusätzliche Abholfahrt je Paket (Hin- und Rückweg in km)<input type="number" min="0" step="0.1" value="0" data-detour></label>
         <div class="field-stack" data-locker-options hidden>
-          <label>Second attempt without the Paketstation<select data-retry><option value="next" selected>Added to the next round (average km per stop)</option><option value="dedicated">Dedicated second run</option></select></label>
-          <label>Paketstation cost (€ per parcel stored)<input type="number" min="0" max="20" step="0.01" value="0" data-locker-fee></label>
+          <label>Zweiter Versuch ohne Paketstation<select data-retry><option value="next" selected>Auf der nächsten Tour (durchschnittliche km pro Stopp)</option><option value="dedicated">Separate zweite Fahrt</option></select></label>
+          <label>Kosten der Paketstation (€ je eingelagertem Paket)<input type="number" min="0" max="20" step="0.01" value="0" data-locker-fee></label>
         </div>
-        <small>Zero assumes collection on an existing trip. For shared trips, divide the extra distance by the parcels collected. Illustrative car assumptions: 6 L petrol/100 km, 2.31 kg CO₂/L and €0.35/km. Van time assumes 32 km/h and 20 seconds per stop, including a failed doorstep attempt. Costs cover vehicle operation. Host staffing, locker rent and recipient time are excluded unless you set a Paketstation cost. Yellow markers show each recipient taking the parcel home after the van hands it over; that trip counts only as the extra driving set above.</small>
+        <small>Null bedeutet Abholung auf einem ohnehin geplanten Weg. Teilen Sie bei einer gemeinsamen Abholfahrt die zusätzliche Strecke durch die Anzahl der abgeholten Pakete. Pkw-Annahmen sind 6 L Benzin/100 km, 2,31 kg CO₂/L und 0,35 €/km. Für Lieferwagen gelten 32 km/h und 20 Sekunden pro Stopp, auch bei erfolglosen Zustellungen. Die Kosten umfassen den Fahrzeugbetrieb. Personal am Abholort, Stationsmiete und Zeitaufwand der Empfänger bleiben außen vor, sofern keine Gebühr für die Paketstation festgelegt wird. Gelbe Markierungen zeigen den Heimweg nach der Übergabe. Dafür zählt nur die oben angegebene zusätzliche Fahrstrecke.</small>
       </div>
       <div class="playback-deck">
         <div class="route-timeline">
-          <div><label for="route-timeline">Simulated time</label><span data-timeline-time>00:00 / 00:00</span></div>
+          <div><label for="route-timeline">Simulierte Zeit</label><span data-timeline-time>00:00 / 00:00</span></div>
           <input id="route-timeline" type="range" min="0" max="1000" value="0" data-timeline disabled>
         </div>
-        <div class="playback" role="group" aria-label="Playback controls">
+        <div class="playback" role="group" aria-label="Wiedergabesteuerung">
           <button class="play-button" type="button" data-play>Pause</button>
-          <button type="button" data-restart>Restart</button>
-          <select data-speed aria-label="Playback speed"><option value="15">15×</option><option value="30" selected>30×</option><option value="60">60×</option></select>
+          <button type="button" data-restart>Neustart</button>
+          <select data-speed aria-label="Wiedergabegeschwindigkeit"><option value="15">15×</option><option value="30" selected>30×</option><option value="60">60×</option></select>
         </div>
       </div>
       <div data-fleet class="fleet"></div>
       <div class="field-stack" data-hub-options hidden>
-        <button type="button" data-local-batch disabled hidden>Add four sample parcels near this hub</button>
+        <button type="button" data-local-batch disabled hidden>Vier Beispielpakete in der Nähe dieses Mikrodepots hinzufügen</button>
         <p data-hub-summary class="text-small" role="status"></p>
         <div data-hub-sites class="pilot-sites"></div>
-        <p class="text-small text-muted">Amber dashed line: feeder van. Solid colored lines: cargo e-bikes. The bikes wait at the proposed hubs until the van unloads.</p>
+        <p class="text-small text-muted">Der Zubringer ist gelb gestrichelt. Die E-Lastenräder haben durchgezogene farbige Linien. Sie warten in den vorgeschlagenen Mikrodepots, bis der Lieferwagen entladen hat.</p>
       </div>
     </section>
     <section class="panel-section assumptions-panel">
       <details>
-        <summary>Route breakdown and assumptions</summary>
+        <summary>Routendetails und Annahmen</summary>
         <div class="field-stack">
-          <div class="comparison-table"><table><thead><tr><th scope="col">Scenario</th><th scope="col">km</th><th scope="col">Fuel</th><th scope="col">Cost</th><th scope="col">CO₂</th></tr></thead><tbody data-comparison></tbody></table></div>
+          <div class="comparison-table"><table><thead><tr><th scope="col">Szenario</th><th scope="col">km</th><th scope="col">Kraftstoff</th><th scope="col">Kosten</th><th scope="col">CO₂</th></tr></thead><tbody data-comparison></tbody></table></div>
           <p data-results aria-live="polite"></p>
           <p data-stops class="text-small"></p>
-          <label>Fuel use (L/100 km)<input data-efficiency type="number" value="9" min="0" max="99" step="0.1"></label>
-          <label>Vehicle cost (€/km, incl. fuel)<input data-cost type="number" value="0.65" min="0" max="20" step="0.01"></label>
-          <label>Coordination fee (€ per route)<input data-fee type="number" value="0" min="0" max="999" step="0.1"></label>
+          <label>Verbrauch (L/100 km)<input data-efficiency type="number" value="9" min="0" max="99" step="0.1"></label>
+          <label>Fahrzeugkosten (€/km, inkl. Kraftstoff)<input data-cost type="number" value="0.65" min="0" max="20" step="0.01"></label>
+          <label>Koordinationsgebühr (€ pro Tour)<input data-fee type="number" value="0" min="0" max="999" step="0.1"></label>
           <div class="field-stack" data-hub-costs hidden>
-            <label>Cargo e-bike cost (€/km)<input data-bike-rate type="number" value="0.25" min="0" max="30" step="0.01"></label>
-            <label>Handling (€ per bike parcel)<input data-handling type="number" value="0.20" min="0" max="20" step="0.01"></label>
-            <label>Hub overhead (€ per active hub per run)<input data-hub-fee type="number" value="1.50" min="0" max="100" step="0.01"></label>
-            <p class="text-small text-muted">Example rates, not quotes. 3 km road-distance bike catchment and 12 parcels per round. Bike distance uses the road graph as a proxy. Electricity assumes 0.02 kWh/km and 0.344 kg CO₂/kWh. Bike returns go to the hub for onward handoff, outside this run.</p>
+            <label>Kosten für E-Lastenräder (€/km)<input data-bike-rate type="number" value="0.25" min="0" max="30" step="0.01"></label>
+            <label>Umschlag (€ je Paket fürs E-Lastenrad)<input data-handling type="number" value="0.20" min="0" max="20" step="0.01"></label>
+            <label>Fixkosten (€ pro aktivem Mikrodepot und Tour)<input data-hub-fee type="number" value="1.50" min="0" max="100" step="0.01"></label>
+            <p class="text-small text-muted">Die Beispielwerte rechnen mit 3 km Straßenentfernung zum Mikrodepot und 12 Paketen pro Radtour. Die Radstrecke wird anhand des Straßennetzes angenähert. Der Stromverbrauch beträgt 0,02 kWh/km bei 0,344 kg CO₂/kWh. Per Rad eingesammelte Retouren gehen zum Mikrodepot. Der Weitertransport liegt außerhalb der Tour.</p>
           </div>
-          <p class="text-small text-muted">Same modeled depot and van settings. Diesel uses 2.68 kg CO₂/L. Street placement uses representative points. Roads are simplified as two-way.</p>
+          <p class="text-small text-muted">Für beide Varianten gelten dasselbe Depot und dieselben Fahrzeugeinstellungen. Diesel verursacht 2,68 kg CO₂/L. Straßenadressen werden durch repräsentative Punkte angenähert. Das Modell behandelt Straßen vereinfacht als beidseitig befahrbar.</p>
         </div>
       </details>
     </section>
@@ -244,8 +248,16 @@
   <script src="/vendor/d3.min.js"></script>
   <script type="module" src="/carriers.js"></script>
   <script type="module">
+    import {t, onLanguageChange} from '/language.js';
     import('/simulator.js').catch(() => {
-      document.querySelector('[data-map-status]').textContent = 'The map could not load. Reload this page to retry.';
+      const renderError = () => {
+        document.querySelector('[data-map-status]').textContent = t(
+          'The map could not load. Reload this page to retry.',
+          'Die Karte konnte nicht geladen werden. Laden Sie die Seite erneut.'
+        );
+      };
+      renderError();
+      onLanguageChange(renderError);
     });
   </script>
 </body>
