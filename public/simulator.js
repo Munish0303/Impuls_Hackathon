@@ -149,7 +149,7 @@ const {geoMercator} = window.d3;
   const simulator = (() => {
     const form = Object.fromEntries(['mode','office','detour','pickup-model','pickup-summary','eligible','station','scenario','radius','undo','demo','results','stops',
       'parcel-carrier','efficiency','cost','fee','comparison','savings','manifest','manifest-count','return-pickup',
-      'hub-choice','hub-options','hub-summary','hub-sites','hub-costs','bike-rate','handling','hub-fee']
+      'hub-options','hub-summary','hub-sites','hub-costs','bike-rate','handling','hub-fee']
       .map(name => [name, root.querySelector('[data-' + name + ']')]));
     const brands=['Amazon','Hermes'];
     const key = point => point.join(',');
@@ -327,13 +327,19 @@ const {geoMercator} = window.d3;
     }
     const station=snap([7.80954,51.67847]);
     const hubs=microhubSites.map(site=>({...site,node:snap(site.position),shopNode:snap(site.shop.position)}));
-    const hubSelected=hub=>form['hub-choice'].value==='all'
-      ? ['mitte','heessen'].includes(hub.id) : form['hub-choice'].value===hub.id;
+    const bikeColors={mitte:'#65efce',heessen:'#93afff',norden:'#f5a4ce',westen:'#c6ec7d'};
+    let focusedHub;
+    const batchButton=root.querySelector('[data-local-batch]');
     function selectHub(site) {
+      tracking.stopFollowing();
+      focusedHub=site;
       form.scenario.value='microhubs';
-      form['hub-choice'].value=site.id;
-      form['hub-choice'].dispatchEvent(new Event('change'));
+      center=[...site.position];
+      zoom=4;
+      activeDistrict='';
+      mapPlace.textContent=site.shortName;
       detail.textContent=site.name+' · Proposed cargo-bike microhub';
+      recalculate();
     }
     const hubPins=hubs.map(site=>{
       const pin=document.createElement('button');
@@ -379,8 +385,7 @@ const {geoMercator} = window.d3;
       const useHubs=view==='microhubs';
       root.querySelector('[data-show-microhubs]').setAttribute('aria-pressed',String(useHubs));
       const all=new Set([depot,school,office,station,...parcels.map(parcel=>parcel.id)]);
-      const selectedHubs=hubs.filter(hubSelected);
-      if (useHubs) for (const hub of selectedHubs) {all.add(hub.node);all.add(hub.shopNode);}
+      if (useHubs) for (const hub of hubs) {all.add(hub.node);all.add(hub.shopNode);}
       for (const id of cache.keys()) if (!all.has(id)) cache.delete(id);
       for (const id of all) if (!cache.has(id)) cache.set(id,shortest(id));
       const radius=Number(form.radius.value);
@@ -407,16 +412,17 @@ const {geoMercator} = window.d3;
       const doorstep=alternatives[0];
       comparison={ownRoutes,shared:doorstep.route,hasParcels:parcels.length>0};
       scenario=alternatives.find(option=>option.value===view) || doorstep;
-      pilotPlan=useHubs?planMicrohubs({parcels,hubs:selectedHubs,depot,brands,trees:cache,roundTrip:buildTour,routeFromOrder}):null;
+      pilotPlan=useHubs?planMicrohubs({parcels,hubs,depot,brands,trees:cache,roundTrip:buildTour,routeFromOrder}):null;
       pilotVehicles=pilotPlan?[
         {id:'feeder',name:'PaketShop feeder van',color:'#f9c578',route:pilotPlan.feeder.route,stops:pilotPlan.feeder.stops},
-        ...pilotPlan.bikes.map(({hub,route,stops,delay},i)=>({
-          id:hub.id,name:hub.shortName+' cargo e-bike',color:i?'#93afff':'#65efce',route,stops,delay,bike:true
+        ...pilotPlan.bikes.map(({hub,route,stops,delay})=>({
+          id:hub.id,name:hub.shortName+' cargo e-bike',color:bikeColors[hub.id],route,stops,delay,bike:true
         }))
       ]:[];
       form['hub-options'].hidden=!useHubs;
       form['hub-costs'].hidden=!useHubs;
-      root.querySelector('[data-local-batch]').hidden=selectedHubs.length!==1;
+      batchButton.hidden=!useHubs||!focusedHub;
+      if (focusedHub) batchButton.textContent='Add four sample parcels near '+focusedHub.shortName;
       if (pilotPlan) {
         form['hub-summary'].textContent=pilotPlan.bikeParcels+' by e-bike · '+pilotPlan.overflow+
           ' by van outside the 3 km catchment. Shop handovers assume carrier and customer consent.';
@@ -616,7 +622,7 @@ const {geoMercator} = window.d3;
       }
       context.textAlign='start';
       if (pilotPlan) {
-        const shops=new Map(hubs.filter(hubSelected).map(hub=>[hub.shop.address,hub.shop.position]));
+        const shops=new Map(pilotPlan.active.map(hub=>[hub.shop.address,hub.shop.position]));
         for (const [label,location] of shops) {
           const [x,y]=project(location);
           context.fillStyle='#182a2c';
@@ -636,7 +642,7 @@ const {geoMercator} = window.d3;
         pin.hidden=x<0||x>width||y<0||y>height;
         pin.style.left=x+'px';
         pin.style.top=y+'px';
-        pin.setAttribute('aria-pressed',String(Boolean(pilotPlan)&&hubSelected(site)));
+        pin.setAttribute('aria-pressed',String(site===focusedHub && Boolean(pilotPlan)));
       }
     }
     form.undo.addEventListener('click',()=>{if(history.length){state=history.pop();detail.textContent='Last change undone.';recalculate();}});
@@ -649,15 +655,15 @@ const {geoMercator} = window.d3;
     root.querySelector('[data-show-microhubs]').addEventListener('click',()=>{
       tracking.stopFollowing();
       form.scenario.value='microhubs';
-      form['hub-choice'].value='all';
-      center=[7.8185,51.6915];
+      focusedHub=undefined;
+      center=[7.8113,51.6895];
       zoom=3.1;
       activeDistrict='';
       mapPlace.textContent='Hamm';
       recalculate();
     });
-    root.querySelector('[data-local-batch]').addEventListener('click',()=>{
-      const hub=hubs.find(hubSelected);
+    batchButton.addEventListener('click',()=>{
+      const hub=focusedHub;
       const nearby=[...mappedStreets].sort((a,b)=>distance(a[1],hub.position)-distance(b[1],hub.position));
       const batch=[];
       const used=new Set([hub.node]);
@@ -671,13 +677,6 @@ const {geoMercator} = window.d3;
       history.push(state);
       state={...state,parcels:[...state.parcels,...batch]};
       detail.textContent='Added '+batch.length+' sample deliveries near '+hub.shortName+'.';
-      recalculate();
-    });
-    form['hub-choice'].addEventListener('change',()=>{
-      tracking.stopFollowing();
-      const sites=hubs.filter(hubSelected);
-      center=sites.length===1?[...sites[0].position]:[7.8185,51.6915];
-      zoom=sites.length===1?4:3.1;
       recalculate();
     });
     form.manifest.addEventListener('change',event=>{

@@ -15,24 +15,70 @@ export function planMicrohubs({parcels,hubs,depot,brands,trees,roundTrip,routeFr
   const active=allocated.filter(hub=>hub.parcels.length);
   const destinations=batch=>[...new Set(batch.map(parcel=>parcel.id))];
   const drops=(start,batch)=>roundTrip([start,...destinations(batch).filter(id=>id!==start)],trees).order.slice(1,-1);
-  const permutations=active.length===2?[active,[active[1],active[0]]]:[active];
-  const transferOrders=permutations.map(order=>{
-    const transfers=order.flatMap(hub=>[
-      {node:hub.shopNode,label:'Collecting at '+hub.shop.address,seconds:shopSeconds},
-      ...(hub.bike.length?[{node:hub.node,label:'Unloading at '+hub.shortName,seconds:transferSeconds,hub}]:[])
-    ]);
-    const end=transfers.at(-1)?.node ?? depot;
-    const fallback=drops(end,overflow).map(node=>({node,label:'Delivering by van',seconds:20}));
-    if (overflow.some(parcel=>parcel.id===end)) fallback.unshift({node:end,label:'Delivering by van',seconds:20});
-    const stops=[...transfers,...fallback];
-    return {stops,route:stops.length?routeFromOrder([depot,...stops.map(stop=>stop.node),depot],trees):routeFromOrder([depot],trees)};
-  }).sort((a,b)=>a.route.meters-b.route.meters);
-  const feeder=transferOrders[0];
   const returnsAt=(batch,node)=>batch.filter(parcel=>parcel.id===node&&parcel.returnPickup).length;
-  for (const stop of feeder.stops) if (stop.label==='Delivering by van') stop.returns=returnsAt(overflow,stop.node);
+  const shops=new Map();
+  for (const hub of active) {
+    if (!shops.has(hub.shopNode)) {
+      shops.set(hub.shopNode,{node:hub.shopNode,label:'Collecting at '+hub.shop.address,seconds:shopSeconds});
+    }
+  }
+  const transfers=[
+    ...shops.values(),
+    ...active.filter(hub=>hub.bike.length).map(hub=>({
+      node:hub.node,label:'Unloading at '+hub.shortName,seconds:transferSeconds,hub,
+      pickup:shops.get(hub.shopNode)
+    }))
+  ];
+
+  // The number of shops and hubs is small. Check every valid transfer order
+  // using road distance and include the return leg to the depot.
+  let bestOrder=[];
+  let bestDistance=Infinity;
+  function search(order,remaining,from,meters) {
+    if (!remaining.length) {
+      const total=meters+leg(from,depot);
+      if (total<bestDistance) {
+        bestDistance=total;
+        bestOrder=order;
+      }
+      return;
+    }
+    for (const stop of remaining) {
+      if (remaining.includes(stop.pickup)) continue;
+      const nextDistance=meters+leg(from,stop.node);
+      if (nextDistance>=bestDistance) continue;
+      search([...order,stop],remaining.filter(other=>other!==stop),stop.node,nextDistance);
+    }
+  }
+  search([],transfers,depot,0);
+
+  // Insert doorstep visits where they add the fewest road metres, after all
+  // shops that supplied parcels for that particular address.
+  const stops=bestOrder;
+  for (const node of destinations(overflow)) {
+    const pickups=active
+      .filter(hub=>hub.parcels.some(parcel=>parcel.id===node))
+      .map(hub=>stops.indexOf(shops.get(hub.shopNode)));
+    const earliest=Math.max(...pickups)+1;
+    let position=earliest;
+    let extra=Infinity;
+    for (let index=earliest;index<=stops.length;index++) {
+      const before=stops[index-1]?.node ?? depot;
+      const after=stops[index]?.node ?? depot;
+      const detour=leg(before,node)+leg(node,after)-leg(before,after);
+      if (detour<extra) {
+        extra=detour;
+        position=index;
+      }
+    }
+    stops.splice(position,0,{node,label:'Delivering by van',seconds:20,returns:returnsAt(overflow,node)});
+  }
+  const order=stops.length?[depot,...stops.map(stop=>stop.node),depot]:[depot];
+  const feeder={stops,route:routeFromOrder(order,trees)};
   let seconds=0;
   for (const [index,stop] of feeder.stops.entries()) {
     seconds+=leg(feeder.route.order[index],stop.node)/(32_000/3600)+stop.seconds;
+    seconds+=15*(stop.returns ?? 0);
     if (stop.hub) stop.hub.readyAt=seconds;
   }
   const bikes=active.filter(hub=>hub.bike.length).map(hub=>{

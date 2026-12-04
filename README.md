@@ -48,7 +48,7 @@ The simulator has no fixed parcel cap. On the simplified two-way street graph, i
 
 ### Neighborhood hubs and collection trips
 
-In **Microhubs & e-bikes**, select Norden or Westen and choose **Add four sample parcels near this hub** to dispatch a local bike round. The sample deliveries use mapped streets within the 3 km road catchment.
+In **Microhubs & e-bikes**, click the Norden or Westen map pin and use the sample parcel button to dispatch a local bike round. The sample deliveries use mapped streets within the 3 km road catchment.
 
 Select **School drop-off** or **Office drop-off** under Route scenario to compare the same parcels against a coordinated doorstep van. Set extra recipient driving to explore a dedicated collection trip. Map editing lets you move either collection point and set eligibility for newly created parcels.
 
