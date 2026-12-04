@@ -161,3 +161,10 @@ summary {cursor:pointer;color:#38645a;font-size:.82rem;font-weight:550}
   .route-impact .impact-summary>div:nth-child(3) {padding-left:0;border:0}
   .control-panel .panel-section {padding:20px 16px}
 }
+
+.pickup-model {
+  margin:0;padding:12px 14px;border-left:3px solid #347a69;
+  background:#edf5ef;font-size:.86rem;
+}
+.pickup-model [data-pickup-summary] {font-weight:650}
+.pickup-model small {color:#465f55;line-height:1.45}

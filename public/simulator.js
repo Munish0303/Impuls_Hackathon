@@ -50,8 +50,11 @@ const {geoMercator} = window.d3;
   const addressForm = root.querySelector('[data-address-form]');
   const streetButton = addressForm.querySelector('button');
   streetButton.disabled = true;
+  let mappedStreets=[];
   loadJSON('/data/streets.json').then(streets => {
     const local=Object.entries(streets).filter(([,point])=>city.contains(point));
+    mappedStreets=local;
+    root.querySelector('[data-local-batch]').disabled=false;
     const lookup = new Map(local.map(([name,point])=>[name.toLocaleLowerCase('de'),{name,point}]));
     root.querySelector('#hamm-streets').append(...local.map(([name])=>new Option(name,name)));
     streetButton.disabled = false;
@@ -324,6 +327,8 @@ const {geoMercator} = window.d3;
     }
     const station=snap([7.80954,51.67847]);
     const hubs=microhubSites.map(site=>({...site,node:snap(site.position),shopNode:snap(site.shop.position)}));
+    const hubSelected=hub=>form['hub-choice'].value==='all'
+      ? ['mitte','heessen'].includes(hub.id) : form['hub-choice'].value===hub.id;
     for (const site of hubs) {
       const card=document.createElement('article');
       const title=document.createElement('button');
@@ -347,7 +352,7 @@ const {geoMercator} = window.d3;
       form['hub-sites'].append(card);
     }
     const example = () => ({
-      depot:snap([7.7720,51.6833]),school:snap([7.8349,51.7047]),office:snap([7.8162,51.6817]),
+      depot:snap([7.7720,51.6833]),school:snap([7.8349,51.7047]),office:snap([7.811049,51.679997]),
       parcels:[[7.8390,51.7060],[7.8370,51.7029],[7.8315,51.7026],
         [7.8252,51.6951],[7.8017,51.6917],[7.8112,51.6787]]
         .map((point,i) => ({id:snap(point),eligible:i!==2,office:i%2===0,station:i===4 || i===5,carrier:brands[i%2]}))
@@ -361,7 +366,7 @@ const {geoMercator} = window.d3;
       const useHubs=view==='microhubs';
       root.querySelector('[data-show-microhubs]').setAttribute('aria-pressed',String(useHubs));
       const all=new Set([depot,school,office,station,...parcels.map(parcel=>parcel.id)]);
-      const selectedHubs=hubs.filter(hub=>form['hub-choice'].value==='all'||form['hub-choice'].value===hub.id);
+      const selectedHubs=hubs.filter(hubSelected);
       if (useHubs) for (const hub of selectedHubs) {all.add(hub.node);all.add(hub.shopNode);}
       for (const id of cache.keys()) if (!all.has(id)) cache.delete(id);
       for (const id of all) if (!cache.has(id)) cache.set(id,shortest(id));
@@ -398,6 +403,7 @@ const {geoMercator} = window.d3;
       ]:[];
       form['hub-options'].hidden=!useHubs;
       form['hub-costs'].hidden=!useHubs;
+      root.querySelector('[data-local-batch]').hidden=selectedHubs.length!==1;
       if (pilotPlan) {
         form['hub-summary'].textContent=pilotPlan.bikeParcels+' by e-bike · '+pilotPlan.overflow+
           ' by van outside the 3 km catchment. Shop handovers assume carrier and customer consent.';
@@ -505,6 +511,9 @@ const {geoMercator} = window.d3;
       const extraKm=pickup?assigned*assumption(form.detour):0;
       const vanKm=scenario.route.meters/1000;
       if (pickup) {
+        root.querySelector('[data-pickup-location]').textContent=scenario.value==='office'
+          ? 'O marks the modeled office. The example uses Gustav-Heinemann-Straße near the Technisches Rathaus. Move it under Map editing.'
+          : 'S marks the modeled school collection point. The example uses Heessen. Families opt in and must live within the selected road-distance radius.';
         const baseStops=new Set(state.parcels.map(parcel=>parcel.id).filter(id=>id!==state.depot)).size;
         const minutes=(shared-vanKm)*60/32+(baseStops-scenario.count)/3;
         form['pickup-summary'].textContent=assigned+' of '+state.parcels.length+' parcels collected at the modeled '+scenario.value+
@@ -578,7 +587,7 @@ const {geoMercator} = window.d3;
       }
       context.setLineDash([]);
       const marks=[...state.parcels.map(({id},i)=>[id,String(i+1),scenario.assignments[i]!=='door']),
-        ...(scenario.value==='office'?[[state.office,'Office',false]]:[]),[state.school,'S',false],[station,'Hbf',false],[state.depot,'D',false]];
+        ...(scenario.value==='office'?[[state.office,'O',false]]:[]),[state.school,'S',false],[station,'Hbf',false],[state.depot,'D',false]];
       for (const [id,label,assigned] of marks) {
         const [x,y]=project(nodes[id].point);
         context.beginPath();
@@ -595,7 +604,7 @@ const {geoMercator} = window.d3;
       context.textAlign='start';
       if (pilotPlan) {
         for (const hub of hubs) {
-          if (form['hub-choice'].value!=='all' && form['hub-choice'].value!==hub.id) continue;
+          if (!hubSelected(hub)) continue;
           for (const [location,label,tint] of [[hub.position,hub.shortName+' microhub','#81ebcd'],[hub.shop.position,hub.shop.address,'#ffcc7b']]) {
             const [x,y]=project(location);
             context.fillStyle='#182a2c';
@@ -629,7 +638,30 @@ const {geoMercator} = window.d3;
       mapPlace.textContent='Hamm';
       recalculate();
     });
-    form['hub-choice'].addEventListener('change',recalculate);
+    root.querySelector('[data-local-batch]').addEventListener('click',()=>{
+      const hub=hubs.find(hubSelected);
+      const nearby=[...mappedStreets].sort((a,b)=>distance(a[1],hub.position)-distance(b[1],hub.position));
+      const batch=[];
+      const used=new Set([hub.node]);
+      for (const [street,point] of nearby) {
+        const id=snap(point);
+        if (id<0 || used.has(id) || cache.get(hub.node).cost[id]>3000) continue;
+        used.add(id);
+        batch.push({id,street,carrier:brands[batch.length%2],eligible:false,office:false,station:false});
+        if (batch.length===4) break;
+      }
+      history.push(state);
+      state={...state,parcels:[...state.parcels,...batch]};
+      detail.textContent='Added '+batch.length+' sample deliveries near '+hub.shortName+'.';
+      recalculate();
+    });
+    form['hub-choice'].addEventListener('change',()=>{
+      tracking.stopFollowing();
+      const sites=hubs.filter(hubSelected);
+      center=sites.length===1?[...sites[0].position]:[7.8185,51.6915];
+      zoom=sites.length===1?4:3.1;
+      recalculate();
+    });
     form.manifest.addEventListener('change',event=>{
       const index=Number(event.target.dataset.returnIndex);
       if (!Number.isInteger(index) || !state.parcels[index]) return;

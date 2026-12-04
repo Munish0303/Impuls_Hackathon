@@ -109,6 +109,23 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.locator('[data-hub-choice]').select_option('mitte')
     assert 'by van outside' in page.locator('[data-hub-summary]').inner_text()
     assert 'Heessen cargo e-bike' not in page.locator('[data-follow]').inner_text()
+    for site, street in [('norden', 'Sorauer'), ('westen', 'Wilhelm')]:
+        page.locator('[data-hub-choice]').select_option(site)
+        page.locator('[data-local-batch]').click()
+        assert '10 deliveries' in page.locator('[data-manifest-count]').inner_text()
+        assert page.get_by_role('button',name='Follow '+site.capitalize()+' cargo e-bike').count()==1
+        page.locator('[data-undo]').click()
+        assert street in page.locator('[data-hub-choice] option:checked').inner_text()
+        assert 'outside the 3 km catchment' in page.locator('[data-hub-summary]').inner_text()
+    for pickup in ['school', 'office']:
+        page.locator('[data-scenario]').select_option(pickup)
+        assert '0 of 6' not in page.locator('[data-pickup-summary]').inner_text()
+        assert 'coordinated doorstep' in page.locator('[data-comparison-caption]').inner_text()
+        print(pickup, page.locator('[data-pickup-summary]').inner_text(), page.locator('.impact-summary').inner_text())
+        page.locator('[data-detour]').fill('100')
+        assert page.locator('[data-emissions-label]').inner_text()=='Additional tailpipe CO₂'
+        page.locator('[data-detour]').fill('0')
+    page.locator('[data-scenario]').select_option('microhubs')
     page.locator('[data-hub-choice]').select_option('all')
     page.get_by_role('button',name='Clear parcels').click()
     streets = [

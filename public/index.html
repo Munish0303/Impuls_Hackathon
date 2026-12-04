@@ -70,8 +70,9 @@
       </select></label>
       <div class="field-stack pickup-model" data-pickup-model hidden>
         <p data-pickup-summary role="status"></p>
+        <small data-pickup-location></small>
         <label>Extra recipient driving per collected parcel (round-trip km)<input type="number" min="0" step="0.1" value="0" data-detour></label>
-        <small>Zero assumes collection on an existing trip. For shared trips, divide the extra distance by the parcels collected. Illustrative car assumptions: 6 L petrol/100 km, 2.31 kg CO₂/L and €0.35/km. Time is van-driver time only.</small>
+        <small>Zero assumes collection on an existing trip. For shared trips, divide the extra distance by the parcels collected. Illustrative car assumptions: 6 L petrol/100 km, 2.31 kg CO₂/L and €0.35/km. Van time assumes 32 km/h and 20 seconds per stop. Costs cover vehicle operation. Host staffing and recipient time are excluded.</small>
       </div>
       <div class="playback" role="group" aria-label="Playback controls">
         <button class="play-button" type="button" data-play>Pause</button>
@@ -87,7 +88,8 @@
       <div data-fleet class="fleet"></div>
       <p data-route-legend class="text-small" hidden><span class="amazon-key">Amazon · solid</span> <span class="hermes-key">Hermes · dashed</span></p>
       <div class="field-stack" data-hub-options hidden>
-        <label>Candidate microhubs<select data-hub-choice><option value="all">Hamm Hbf + Heessen</option><option value="mitte">Hamm Hbf only</option><option value="heessen">Heessen only</option></select></label>
+        <label>Candidate microhubs<select data-hub-choice><option value="all">Hamm Hbf + Heessen</option><option value="mitte">Hamm Hbf only</option><option value="heessen">Heessen only</option><option value="norden">Norden · Sorauer Straße</option><option value="westen">Westen · Wilhelmstraße</option></select></label>
+        <button type="button" data-local-batch disabled>Add four sample parcels near this hub</button>
         <p data-hub-summary class="text-small" role="status"></p>
         <div data-hub-sites class="pilot-sites"></div>
         <p class="text-small text-muted">Amber dashed line: feeder van. Solid teal and blue lines: cargo e-bikes. The bikes wait at the proposed hubs until the van unloads.</p>

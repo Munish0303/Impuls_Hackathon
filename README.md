@@ -45,3 +45,11 @@ The simulator has no fixed parcel cap. On the simplified two-way street graph, i
 - The pinned D3 library is redistributed with its license in `public/vendor/`.
 - The interface uses locally served Inter and Manrope fonts. Their Open Font License texts are in `public/vendor/fonts/`.
 - The bundled aerial backgrounds are digital orthophotos from [Geobasis NRW’s DOP service](https://www.wms.nrw.de/geobasis/wms_nw_dop), available under [DL-DE Zero 2.0](https://www.govdata.de/dl-de/zero-2-0).
+
+### Neighborhood hubs and collection trips
+
+In **Microhubs & e-bikes**, select Norden or Westen and choose **Add four sample parcels near this hub** to dispatch a local bike round. The sample deliveries use mapped streets within the 3 km road catchment.
+
+Select **School drop-off** or **Office drop-off** under Route scenario to compare the same parcels against a coordinated doorstep van. Set extra recipient driving to explore a dedicated collection trip. Map editing lets you move either collection point and set eligibility for newly created parcels.
+
+See the [Hamm density and collection research](docs/density-and-pickup.md) for site selection, evidence and pilot assumptions.
