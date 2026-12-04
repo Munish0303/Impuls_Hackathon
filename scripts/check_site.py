@@ -41,6 +41,14 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.locator('html').get_attribute('lang') == 'de'
     assert page.locator('h1').inner_text() == 'HAMM.Loop Logistics – das neutrale Bündelungs-Netzwerk für die letzte Meile in Hamm.'
     assert 'DHL' in page.locator('.hero .lede').inner_text()
+    assert page.locator('[data-volume="city"]').inner_text() == '≈ 25.000'
+    assert page.locator('[data-volume="mitte"]').inner_text() == '≈ 5.000'
+    assert page.locator('[data-hbf-out="total"]').inner_text() == '≈ 53'
+    assert page.locator('[data-hbf-out="planned"]').inner_text() == '≈ 20'
+    assert page.locator('[data-hbf-out="redirected"]').inner_text() == '≈ 33'
+    assert '43 Sendungen' in page.locator('[data-hbf-out="comparison"]').inner_text()
+    page.get_by_role('slider', name='Anteil der Sendungen im Hbf-Einzugsbereich').fill('20')
+    assert page.locator('[data-hbf-out="total"]').inner_text() == '≈ 106'
     page.set_viewport_size({'width': 375, 'height': 850})
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     benefits = page.locator('#carrier-benefits')
@@ -61,6 +69,13 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.get_by_role('button', name='English', exact=True).get_attribute('aria-pressed') == 'true'
     assert page.locator('h1').inner_text() == 'HAMM.Loop Logistics – the neutral consolidation network for last-mile delivery in Hamm.'
     assert '19 DHL' in page.locator('.scenario-links a[href="/demo/?scenario=ebikes"]').inner_text()
+    assert page.locator('[data-volume="city"]').inner_text() == '≈ 25,000'
+    assert page.locator('[data-hbf-out="total"]').inner_text() == '≈ 106'
+    assert '86 shipments' in page.locator('[data-hbf-out="comparison"]').inner_text()
+    assert '2018 stop volumes' in page.locator('[data-out="volume-change"]').inner_text()
+    page.get_by_role('slider', name='Unsuccessful first doorstep attempt').fill('0')
+    assert page.locator('[data-hbf-out="redirected"]').inner_text() == '≈ 0'
+    assert page.locator('[data-hbf-out="total"]').inner_text() == '≈ 40'
     assert benefits.locator('h3').all_text_contents() == [
         'Consolidated delivery', 'City-centre access', 'Fewer failed deliveries',
         'Driver shortages', 'Scalability', 'Brand reputation',

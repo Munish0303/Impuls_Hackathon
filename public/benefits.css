@@ -375,6 +375,18 @@ a.float-chip:hover { border-color: var(--mint); box-shadow: 0 12px 28px #14967F3
 .result-note { grid-column: 1 / -1; color: var(--muted-foreground); font-size: .9375rem; }
 .fineprint { margin-top: 20px; color: var(--muted-foreground); font-size: .8125rem; max-width: 90ch; }
 
+.volume-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0; }
+.volume-grid > div { padding: clamp(18px, 3vw, 28px); background: #fff; border: 1px solid var(--line); border-radius: 20px; }
+.volume-grid dt { font-weight: 750; }
+.volume-grid dd { margin: 8px 0 0; font: 800 clamp(1.9rem, 3.2vw, 2.8rem)/1.1 var(--display-font); color: var(--mint-ink); }
+.volume-grid .volume-detail { font: inherit; color: var(--muted-foreground); }
+.volume-links { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-top: 16px; }
+.hbf-estimate { margin-top: clamp(40px, 6vw, 64px); }
+.value .hbf-estimate h3 { font-size: clamp(1.4rem, 2.5vw, 2rem); }
+.hbf-estimate .calc-inputs small { display: block; color: var(--muted-foreground); }
+.hbf-estimate .label-row { align-items: start; }
+.hbf-results .result:first-child { grid-column: 1 / -1; }
+
 /* Partners */
 .quad { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .quad > div { position: relative; display: grid; gap: 8px; align-content: start; padding: 26px 26px 26px 30px; background: var(--background); overflow: hidden; }
@@ -425,7 +437,7 @@ a.float-chip:hover { border-color: var(--mint); box-shadow: 0 12px 28px #14967F3
   .stakeholder-benefits { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
-  .hero-stats, .facts, .steps, .keep, .services, .env-grid, .quad, .calc-results, .scenario-links { grid-template-columns: 1fr; }
+  .hero-stats, .facts, .steps, .keep, .services, .env-grid, .quad, .calc-results, .scenario-links, .volume-grid { grid-template-columns: 1fr; }
   .steps li::after { display: none; }
   .chip-a { right: 4%; top: -14px; }
   .chip-b { right: 4%; bottom: -16px; }

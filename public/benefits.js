@@ -47,10 +47,13 @@ function renderSplit() {
 // route drives c·√(A·n). Depot-to-area driving is left out.
 const routeConstant = 0.7124 * 1.3;
 const growth = 4370 / 3520;                 // BPEX: national parcels 2025 vs. 2018
-const mitteStops = 2100 * growth;           // ICEM 2018, Hamm-Mitte stops per day
+const cityScale = 180849 / 35906;            // Same population basis as the savings calculator
+const mitte2018 = {shipments: 4000, stops: 2100};  // ICEM 2018, Table 8
+const mitteStops = mitte2018.stops * growth;
+const mitteShipments = mitte2018.shipments * growth;
 const scopes = {
   mitte: {area: 10.9, stops: mitteStops},
-  city: {area: 226, stops: mitteStops * 180849 / 35906},
+  city: {area: 226, stops: mitteStops * cityScale},
 };
 const speed = 32;                           // km/h, as in the simulator
 const dieselCO2 = 2.68;                     // kg per litre
@@ -82,7 +85,32 @@ function renderHeadline() {
   set('[data-env="total"]', tonnes(base.co2));
   set('[data-env="city"]', tonnes(city.co2));
   set('[data-env="share"]', number(city.co2 / 1000 / cityTarget * 100, 1) + '%');
+  set('[data-volume="city"]', '≈ ' + number(Math.round(mitteShipments * cityScale / 1000) * 1000));
+  set('[data-volume="mitte"]', '≈ ' + number(Math.round(mitteShipments / 100) * 100));
 }
+
+// Estimate daily Hbf arrivals. Preselected locker parcels skip the doorstep attempt.
+const lockerForm = document.querySelector('[data-hbf-estimate]');
+function estimateHbf() {
+  const rates = Object.fromEntries(['coverage', 'optIn', 'missed'].map(name => {
+    const percent = lockerForm.elements[name].valueAsNumber;
+    lockerForm.elements[name + 'Out'].value = t(percent + '%', percent + '\u00a0%');
+    return [name, percent / 100];
+  }));
+  const eligible = mitteShipments * rates.coverage;
+  const planned = eligible * rates.optIn;
+  const redirected = (eligible - planned) * rates.missed;
+  const total = planned + redirected;
+  for (const [name, value] of Object.entries({total, planned, redirected})) {
+    set(`[data-hbf-out="${name}"]`, '≈ ' + number(value));
+  }
+  const earlier = number(total / growth);
+  set('[data-hbf-out="comparison"]', t(
+    `With 2018 shipment volumes and the same assumptions, the estimate would be around ${earlier} shipments per delivery day.`,
+    `Mit dem Volumen von 2018 und denselben Annahmen wären es rund ${earlier} Sendungen pro Zustelltag gewesen.`
+  ));
+}
+lockerForm.addEventListener('input', estimateHbf);
 
 // ---- Calculator --------------------------------------------------------------
 const form = document.querySelector('[data-calc]');
@@ -122,12 +150,19 @@ function calculate() {
     `In ${inputs.scope === 'city' ? 'all of Hamm' : 'Hamm-Mitte'}, ${carriers} carriers with ${share}% of ${number(result.area.stops)} daily stops drive ${number(result.separate)} km a day today and ${number(result.shared)} km a day on shared routes (−${cut}%). Per carrier that is ${perCarrier} and ${hours} driver hours a year. CO₂: ${tonnes(result.co2Km)} from fewer kilometres${electricSaving}, ${targetShare}% of the transport saving Hamm targets for 2030.`,
     `In ${inputs.scope === 'city' ? 'ganz Hamm' : 'Hamm-Mitte'} fahren ${carriers} Paketdienste bei ${share} % von ${number(result.area.stops)} täglichen Stopps heute ${number(result.separate)} km pro Tag. Mit Bündelung sind es ${number(result.shared)} km (−${cut} %). Pro Paketdienst spart das jährlich ${perCarrier} und ${hours} Fahrerstunden. Die CO₂-Einsparung beträgt ${tonnes(result.co2Km)} durch kürzere Strecken${electricSaving}. Das entspricht ${targetShare} % des Hammer Einsparziels für den Verkehr bis 2030.`
   );
+  const before = number(result.savedKm / Math.sqrt(growth));
+  const after = number(result.savedKm);
+  out('volume-change').textContent = t(
+    `With these same settings, the model estimates ${before} km saved per year at 2018 stop volumes and ${after} km at estimated 2025 volumes.`,
+    `Bei gleichen Einstellungen ergibt das Modell ${before} km Ersparnis pro Jahr mit der Stoppzahl von 2018 und ${after} km mit der geschätzten Stoppzahl von 2025.`
+  );
 }
 form.addEventListener('input', calculate);
 form.addEventListener('change', calculate);
 function renderValues() {
   renderSplit();
   renderHeadline();
+  estimateHbf();
   calculate();
 }
 renderValues();

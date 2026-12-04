@@ -186,11 +186,27 @@
       </div>
     </section>
 
-    <section class="section section-surface" id="scenarios" aria-labelledby="scenarios-title">
+    <section class="section section-surface" id="daily-volume" aria-labelledby="daily-volume-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="daily-volume-title">Wie viele Sendungen kommen pro Zustelltag zusammen?</h2>
+          <p class="section-lede">Schätzung für 2025 auf Basis der Hammer ICEM-Studie und des bundesweiten Wachstums bei Kurier-, Express- und Paketsendungen.</p>
+        </div>
+        <dl class="volume-grid">
+          <div><dt>Ganz Hamm</dt><dd data-volume="city">≈ 25.000</dd><dd class="volume-detail">Sendungen pro Zustelltag, nach Einwohnerzahl hochgerechnet.</dd></div>
+          <div><dt>Hamm-Mitte</dt><dd data-volume="mitte">≈ 5.000</dd><dd class="volume-detail">Sendungen an rund 2.600 Stopps pro Zustelltag. Die Studie ging 2018 von 4.000 Sendungen und 2.100 Stopps aus.</dd></div>
+          <div><dt>Tour in der Live-Demo</dt><dd>48</dd><dd class="volume-detail">Pakete in einer Beispielrunde. Das entspricht etwa 1 % des geschätzten Tagesvolumens in Hamm-Mitte.</dd></div>
+        </dl>
+        <p class="fineprint">Die Hochrechnung setzt ein ähnliches Sendungsaufkommen pro Einwohner in den Stadtbezirken voraus. Die Schätzung umfasst alle Anbieter. Der Einsparrechner verwendet die geschätzte Zahl der Stopps und den eingestellten Anteil der teilnehmenden Paketdienste.</p>
+        <p class="volume-links"><a href="#hbf-estimate">Bedarf an der Paketstation schätzen</a><a href="#calculator">Jährliche Einsparungen berechnen</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="scenarios" aria-labelledby="scenarios-title">
       <div class="wrap">
         <div class="section-head">
           <p class="eyebrow">Auf echten Straßen ausprobieren</p>
-          <h2 id="scenarios-title">Vier praxisnahe Szenarien für einen Beispieltag.</h2>
+          <h2 id="scenarios-title">Vier praxisnahe Szenarien für eine Beispielrunde.</h2>
           <p class="section-lede">Die Live-Demo zeigt Touren zu 48 ausgewählten Zustelladressen aus OpenStreetMap auf dem echten Hammer Straßennetz. Wählen Sie ein Szenario, um die Tour zu verfolgen.<sup>12</sup></p>
         </div>
         <div class="scenario-links">
@@ -324,6 +340,38 @@
             <p class="muted">Der Simulator berücksichtigt auch zusätzliche Abholfahrten. Bei 3 km Autofahrt pro Abholung entfällt der Vorteil. Deshalb liegt die Paketstation am Pendelweg.</p>
           </div>
         </div>
+        <section class="hbf-estimate" id="hbf-estimate" aria-labelledby="hbf-estimate-title">
+          <div class="section-head">
+            <h3 id="hbf-estimate-title">Geschätzter Bedarf an der Paketstation am Hauptbahnhof</h3>
+            <p class="section-lede">Wie viele Sendungen könnten pro Zustelltag am Hauptbahnhof ankommen? Die Rechnung geht vom geschätzten Tagesvolumen in Hamm-Mitte aus.</p>
+          </div>
+          <div class="calc">
+            <form class="calc-inputs" data-hbf-estimate aria-label="Annahmen für die Paketstation am Hauptbahnhof">
+              <div>
+                <div class="label-row"><label for="hbf-coverage">Anteil der Sendungen im Hbf-Einzugsbereich</label><output name="coverageOut" for="hbf-coverage">10%</output></div>
+                <input id="hbf-coverage" type="range" name="coverage" min="0" max="100" step="1" value="10" aria-describedby="hbf-coverage-help">
+                <small id="hbf-coverage-help">Beispielannahme. Berücksichtigt den Anteil, der über teilnehmende Dienste und erreichbare Adressen für den Standort infrage kommt.</small>
+              </div>
+              <div>
+                <div class="label-row"><label for="hbf-opt-in">Abholung von Anfang an gewählt</label><output name="optInOut" for="hbf-opt-in">4%</output></div>
+                <input id="hbf-opt-in" type="range" name="optIn" min="0" max="30" step="1" value="4" aria-describedby="hbf-opt-in-help">
+                <small id="hbf-opt-in-help">Startwert aus der bundesweiten Paketstationsquote für B2C-Sendungen.</small>
+              </div>
+              <div>
+                <div class="label-row"><label for="hbf-missed">Erster Haustürversuch erfolglos</label><output name="missedOut" for="hbf-missed">7%</output></div>
+                <input id="hbf-missed" type="range" name="missed" min="0" max="25" step="1" value="7" aria-describedby="hbf-missed-help">
+                <small id="hbf-missed-help">Startwert aus einer bundesweiten Zustellstudie von 2016, angewandt auf die verbleibenden Haustürsendungen.</small>
+              </div>
+            </form>
+            <div class="calc-results hbf-results" aria-live="polite">
+              <div class="result" style="--c:var(--mint-bright)"><strong data-hbf-out="total">≈ 53</strong><span>Sendungen pro Zustelltag an der Paketstation</span></div>
+              <div class="result" style="--c:var(--coral-bright)"><strong data-hbf-out="planned">≈ 20</strong><span>Abholungen von Anfang an gewählt</span></div>
+              <div class="result" style="--c:var(--amber)"><strong data-hbf-out="redirected">≈ 33</strong><span>Umleitungen nach erfolglosem Haustürversuch</span></div>
+              <p class="result-note" data-hbf-out="comparison">Mit dem Volumen von 2018 und denselben Annahmen wären es rund 43 Sendungen pro Zustelltag gewesen.</p>
+            </div>
+          </div>
+          <p class="fineprint">Die Rechnung leitet alle erfolglosen Haustürzustellungen aus dem angenommenen Einzugsbereich zum Hauptbahnhof um. Für Hamm liegen keine gemessenen Abholquoten vor. Der Fachbedarf hängt zusätzlich von Abholzeiten, Paketgrößen und Spitzenzeiten ab. Die Streckenersparnis der Beispielrunde lässt sich nur mit einer neuen Tourenrechnung auf den ganzen Zustelltag übertragen.</p>
+        </section>
         <ul class="extras">
           <li style="--c:var(--mint)"><strong>Ruhigere Innenstadt</strong><span>E-Transporter verursachen in Wohnstraßen keine Abgase und keinen Verbrennungsmotorlärm.</span></li>
           <li style="--c:var(--coral)"><strong>Selteneres Halten in zweiter Reihe</strong><span>Ein Lieferwagen pro Straße für alle teilnehmenden Paketdienste.</span></li>
@@ -366,6 +414,7 @@
             <div class="result" style="--c:var(--amber)"><strong data-out="co2">—</strong><span>vermiedenes CO₂</span></div>
             <div class="result" style="--c:#fff"><strong data-out="hours">—</strong><span>eingesparte Fahrerstunden</span></div>
             <p class="result-note" data-out="note"></p>
+            <p class="result-note" data-out="volume-change"></p>
           </div>
         </div>
         <p class="fineprint">Die Schätzung umfasst Fahrten im Zustellgebiet. Die Anfahrt vom Depot, Fahrerlöhne und die Miete der Paketstation sind ausgenommen. Methode und Quellen finden Sie unten auf der Seite.</p>
@@ -459,6 +508,7 @@
           <li><a href="https://de.wikipedia.org/wiki/Hamm_Hauptbahnhof">Hamm Hauptbahnhof</a> (Wikipedia). Rund 27.000 Reisende und Besucher pro Tag im Jahr 2019.</li>
           <li>Die 48 Beispieladressen stammen aus OpenStreetMap-Gebäuden im Umkreis von 2,6 km um die vorgeschlagenen Mikrodepots. Die Auswahl ist nach Geschossfläche gewichtet und verwendet einen festen Zufallsstartwert in <code>scripts/build_scenarios.py</code>. Straßen und Gebäude © OpenStreetMap-Mitwirkende (ODbL).</li>
         </ol>
+        <p class="fineprint"><a href="https://map.now-gmbh.de/sites/default/files/project_pdf/03EMK033%20ICEM%20%E2%80%93%20Intracity%20E-Mobility_Hamm.pdf">ICEM-Studie Hamm, Tabelle 8</a> · <a href="https://bpex-ev.de/files/biek/downloads/papiere/BIEK_KEP-Studie_2019.pdf#page=11">BPEX-Sendungsvolumen 2018</a> · <a href="https://bpex-ev.de/kep-branche/zahlen-und-fakten">BPEX-Sendungsvolumen 2025</a> · <a href="https://bvoh.de/bvoh-paketstudie-2016-es-laeuft-gut/">BVOH/parcelLab-Zustellstudie 2016</a></p>
         <p class="fineprint">Rechner. 2.100 Stopps pro Tag × 1,24 Wachstum für Hamm-Mitte, für ganz Hamm × 5,04 nach Einwohnerzahl. Lieferwagengeschwindigkeit 32 km/h. Diesel 2,68 kg CO₂/L. E-Transporter 0,20 kWh/km bei 0,344 kg CO₂/kWh. Simulator. 20 s pro Stopp, 0,65 €/km Fahrzeugkosten inkl. Kraftstoff, 9 L/100 km. Die Beispielrechnung lässt Anfahrten vom Depot, zusammengelegte Stopps an derselben Adresse, Löhne, Stationsmiete und zusätzliche Abholfahrten außerhalb der Simulatoreinstellungen aus.</p>
       </div>
     </section>
