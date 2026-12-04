@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Die interaktive Tracking-Demo von HAMM.Loop Logistics zeigt eine Haustürzustellung und die Abholung an einer DHL Packstation.">
+  <link rel="icon" href="/route-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/tracking.css">
+  <title>Sendung verfolgen · HAMM.Loop Logistics</title>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="brand" href="/">
+        <img class="brand-logo" src="/brand/hamm-loop-logo-720.png" alt="HAMM.Loop Logistics" width="720" height="182">
+      </a>
+      <nav class="site-nav" aria-label="Hauptnavigation">
+        <a href="/">Vorteile</a>
+        <a href="/demo/">Live-Demo</a>
+        <a href="/tracking/" class="nav-cta" aria-current="page">Tracking</a>
+      </nav>
+      <div class="language-switch" role="group" aria-label="Sprache wählen">
+        <button type="button" lang="de" data-language="de" aria-label="Deutsch" aria-pressed="true">DE</button>
+        <button type="button" lang="en" data-language="en" aria-label="English" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="tracking-page">
+    <header class="tracking-intro">
+      <h1>Sendung verfolgen</h1>
+      <p>So behalten Sie Ihr Paket nach der Übergabe an HAMM.Loop im Blick. Wählen Sie eine Beispielsendung und spielen Sie die Zustellschritte durch.</p>
+    </header>
+
+    <div class="tracking-layout">
+      <section class="tracking-card tracking-lookup" aria-labelledby="tracking-lookup-title">
+        <h2 id="tracking-lookup-title">Beispielsendung finden</h2>
+        <form data-lookup>
+          <label for="tracking-number">Demo-Sendungsnummer</label>
+          <div class="tracking-input">
+            <input id="tracking-number" type="text" required maxlength="32" autocomplete="off" spellcheck="false"
+              placeholder="z. B. LOOP-1086" aria-describedby="tracking-help tracking-error">
+            <button type="submit" class="primary">Suchen</button>
+          </div>
+          <p id="tracking-error" class="tracking-error" role="alert" hidden></p>
+        </form>
+
+        <div class="tracking-examples" role="group" aria-label="Beispielsendungen">
+          <button type="button" data-tracking-example="LOOP-1048" aria-pressed="false">
+            <strong>Haustürzustellung</strong><span>Hermes · LOOP-1048</span>
+          </button>
+          <button type="button" data-tracking-example="LOOP-1086" aria-pressed="true">
+            <strong>Verpasst → DHL Packstation</strong><span>DHL · LOOP-1086</span>
+          </button>
+        </div>
+        <p id="tracking-help">Die Demo verwendet fiktive Sendungen. Echte Pakete verfolgen Sie weiterhin beim ursprünglichen Paketdienst.</p>
+        <a href="https://www.dhl.de/de/privatkunden/dhl-sendungsverfolgung.html">Zur DHL-Sendungsverfolgung</a>
+        <noscript><p>Aktivieren Sie JavaScript, um die Demo zu nutzen.</p></noscript>
+      </section>
+
+      <section class="tracking-card tracking-result" data-tracking-result aria-labelledby="tracking-status" hidden>
+        <div class="tracking-summary" data-tracking-summary>
+          <dl class="tracking-meta">
+            <div><dt>Ursprünglicher Paketdienst</dt><dd data-tracking-carrier></dd></div>
+            <div><dt>Demo-Sendungsnummer</dt><dd data-tracking-number></dd></div>
+          </dl>
+          <div class="tracking-current" role="status" aria-atomic="true">
+            <h2 id="tracking-status" tabindex="-1"></h2>
+            <p data-tracking-description></p>
+          </div>
+        </div>
+
+        <div class="tracking-history">
+          <div class="tracking-pickup" data-tracking-pickup hidden>
+            <h3>Ihre Abholbenachrichtigung</h3>
+            <p><strong>DHL Packstation in Hamm (Beispiel)</strong></p>
+            <p>Bei einer echten Sendung stehen Standort, Abholfrist und Abholhinweise in der DHL-Benachrichtigung. Warten Sie auf die Bestätigung, dass das Paket zur Abholung bereitliegt.</p>
+            <a href="https://www.dhl.de/de/privatkunden/hilfe-kundenservice/packstation/empfangen.html">DHL-Hinweise zur Abholung</a>
+          </div>
+          <div class="tracking-heading">
+            <h3>Sendungsverlauf</h3>
+            <p data-tracking-step></p>
+          </div>
+          <ol class="tracking-timeline" data-tracking-timeline></ol>
+          <div class="viz-row tracking-controls">
+            <button type="button" data-tracking-back>Zurück</button>
+            <button type="button" class="primary" data-tracking-next>Nächster Schritt</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="tracking-card tracking-partnership" aria-labelledby="tracking-partnership-title">
+      <h2 id="tracking-partnership-title">Nach einem verpassten Versuch zur DHL Packstation</h2>
+      <p>HAMM.Loop schlägt eine Zusammenarbeit mit DHL vor. Geeignete DHL-Sendungen könnten nach einem erfolglosen Haustürversuch an eine verfügbare DHL Packstation gehen. Sobald DHL die Einlagerung bestätigt, zeigt die Sendungsverfolgung den Abholstatus. Der ursprüngliche Paketdienst und die Sendungsnummer bleiben sichtbar.</p>
+      <p>Die Umsetzung setzt eine Vereinbarung mit DHL und die Übermittlung der Statusmeldungen voraus.</p>
+    </section>
+  </main>
+  <script type="module" src="/tracking.js"></script>
+</body>
+</html>

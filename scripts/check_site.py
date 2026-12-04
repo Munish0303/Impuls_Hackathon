@@ -418,7 +418,53 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     value.wait_for_url(root + '/demo/')
     value.wait_for_function("document.querySelector('[data-manifest-count]').textContent.startsWith('48 deliveries')")
     assert value.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+
+    # ---- Customer tracking and missed-delivery pickup ----
+    value.get_by_role('link', name='Tracking', exact=True).click()
+    value.wait_for_url(root + '/tracking/')
+    assert value.locator('h1').inner_text() == 'Track a parcel'
+    assert value.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    tracking_status = value.locator('#tracking-status')
+    pickup_notice = value.locator('[data-tracking-pickup]')
+    assert tracking_status.inner_text() == 'Out for delivery in Hamm'
+    assert value.locator('[data-tracking-carrier]').inner_text() == 'DHL'
+    value.get_by_role('button', name='Next step').click()
+    assert tracking_status.inner_text() == 'Delivery attempt missed'
+    assert pickup_notice.is_hidden()
+    value.get_by_role('button', name='Next step').click()
+    assert tracking_status.inner_text() == 'On its way to a DHL Packstation'
+    assert pickup_notice.is_hidden()
+    value.get_by_role('button', name='Next step').click()
+    assert tracking_status.inner_text() == 'Ready to collect'
+    assert pickup_notice.is_visible()
+    assert value.locator('[aria-current="step"]').inner_text() == 'Ready to collect'
+    value.get_by_role('button', name='Deutsch', exact=True).click()
+    assert tracking_status.inner_text() == 'Abholbereit'
+    assert pickup_notice.get_by_role('heading', name='Ihre Abholbenachrichtigung').is_visible()
+    value.get_by_role('button', name='Abholung simulieren').click()
+    assert tracking_status.inner_text() == 'Paket abgeholt'
+    assert pickup_notice.is_hidden()
+    value.get_by_role('button', name='Demo neu starten').click()
+    assert tracking_status.inner_text() == 'Paket beim Versanddienst'
+
+    tracking_input = value.get_by_role('textbox', name='Demo-Sendungsnummer')
+    tracking_input.fill('invalid-example')
+    value.get_by_role('button', name='Suchen').click()
+    assert value.get_by_role('alert').is_visible()
+    assert tracking_input.get_attribute('aria-invalid') == 'true'
+    tracking_input.fill(' loop-1048 ')
+    value.get_by_role('button', name='Suchen').click()
+    assert value.get_by_role('alert').is_hidden()
+    assert value.locator('[data-tracking-carrier]').inner_text() == 'Hermes'
+    for _ in range(2):
+        value.get_by_role('button', name='Nächster Schritt').click()
+    assert tracking_status.inner_text() == 'An der Haustür zugestellt'
+    assert value.locator('[data-tracking-number]').inner_text() == 'LOOP-1048'
+    value.get_by_role('button', name='Verpasst → DHL Packstation', exact=False).click()
+    assert value.locator('[data-tracking-carrier]').inner_text() == 'DHL'
+    assert tracking_status.inner_text() == 'Paket beim Versanddienst'
+
     assert not errors, errors
-    print('Real-life scenarios, moving vehicles, camera follow, playback, hub focus, mobile layout and home page passed.')
+    print('Simulator, home page, mobile layout and customer tracking passed.')
     browser.close()
     server.shutdown()
