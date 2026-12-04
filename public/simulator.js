@@ -1,0 +1,499 @@
+const {geoMercator} = window.d3;
+  async function loadJSON(path) {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error('Could not load ' + path);
+    return response.json();
+  }
+  const root = document.getElementById('hamm-logistics-map');
+  const canvas = root.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const select = root.querySelector('select');
+  const pins = root.querySelector('.hamm-pins');
+  const detail = root.querySelector('[data-map-status]');
+  let carrierPlaces = [];
+  let activeCarrier;
+  function showCarrier(place) {
+    activeCarrier = place;
+    detail.textContent = [place.name, place.address, place.note].filter(Boolean).join(' · ');
+    draw();
+  }
+  const geometry = await loadJSON('/data/geometry.json');
+  const districtGeometry = await loadJSON('/data/districts.json');
+  const places = [
+    ['Radbodstraße', [7.77747,51.67793], 'Canal crossing west of the center. Compare van crossings with and without a shared parcel handoff.'],
+    ['Münsterstraße', [7.8133,51.68471], 'Try this alternate crossing when Radbodstraße is unavailable. Compare the detour and total delivery time.'],
+    ['Hamm Hauptbahnhof', [7.80771,51.67857], 'Test commuter pickup near Willy-Brandt-Platz and shared unloading for nearby shops.'],
+    ['Heessener Markt', [7.83472,51.70474], 'Test parcel pickup or returns on a local shopping trip.'],
+    ['Herringer Markt', [7.74359,51.66062], 'Try a staffed parcel and returns counter during the Wednesday market.'],
+    ['Wiescherhöfen', [7.76118,51.64614], 'Try moving the same parcel counter to Wiescherhöfen for the Thursday market.'],
+    ['Allee-Center', [7.81366,51.68204], 'Compare separate shop deliveries with a shared unloading stop.'],
+    ['Pauluskirche', [7.81969,51.68136], 'Landmark by the city-center market and pedestrian shopping streets.'],
+    ['Maximilianpark', [7.88375,51.68397], 'Landmark in Werries in the east of Hamm.'],
+    ['Kurpark', [7.84202,51.68950], 'Landmark east of the city center.'],
+    ['Gustav-Lübcke-Museum', [7.81057,51.67693], 'Museum southeast of Hauptbahnhof.'],
+    ['Willy-Brandt-Platz', [7.80954,51.67847], 'Station forecourt and candidate area for pickup on the way home.']
+  ];
+  const districtNotes = {
+    'Mitte': [[7.833,51.675], 'Compare station pickup with shared deliveries to shops in the center.'],
+    'Uentrop': [[7.925,51.678], 'Test a pickup point in the east against a trip into Hamm-Mitte.'],
+    'Rhynern': [[7.845,51.629], 'Compare one local pickup point with door-to-door rounds in the south.'],
+    'Pelkum': [[7.745,51.638], 'Test a shared market-day parcel counter in Wiescherhöfen.'],
+    'Herringen': [[7.730,51.671], 'Test parcel pickup or returns during the Herringer Markt.'],
+    'Bockum-Hövel': [[7.755,51.707], 'Compare a consolidated van crossing with separate routes to northern addresses.'],
+    'Heessen': [[7.838,51.717], 'Test a pickup point near Heessener Markt for errands close to home.']
+  };
+  const home = [7.836,51.661];
+  let center = [7.810,51.691], zoom = 1.7, activeDistrict = '', projection, width, height, drag;
+  let districtPaths = [];
+  const area = 0.345 * Math.PI / 180;
+  select.add(new Option('Districts and landmarks', ''));
+  const landmarkOptions = document.createElement('optgroup');
+  landmarkOptions.label = 'Landmarks';
+  select.append(landmarkOptions);
+  const buttons = places.map(([name], index) => {
+    landmarkOptions.append(new Option(name, String(index)));
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn hamm-pin';
+    button.textContent = index + 1;
+    button.setAttribute('aria-label', name);
+    button.addEventListener('click', () => choose(index, false));
+    pins.append(button);
+    return button;
+  });
+  const districtOptions = document.createElement('optgroup');
+  districtOptions.label = 'Districts';
+  for (const name of Object.keys(districtNotes)) districtOptions.append(new Option(name, 'district:' + name));
+  select.append(districtOptions);
+  function choose(index, focus) {
+    activeDistrict = '';
+    select.value = String(index);
+    if (focus) {
+      center = [...places[index][1]];
+      zoom = Math.max(zoom, 2);
+    }
+    detail.textContent = places[index][0] + ' — ' + places[index][2];
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    draw();
+  }
+  function chooseDistrict(name, focus) {
+    activeDistrict = name;
+    select.value = 'district:' + name;
+    const [point, note] = districtNotes[name];
+    if (focus) {
+      center = [...point];
+      zoom = 1.65;
+    }
+    detail.textContent = 'Hamm-' + name + ' — ' + note;
+    buttons.forEach(button => button.setAttribute('aria-pressed', 'false'));
+    draw();
+  }
+  const simulator = (() => {
+    const form = Object.fromEntries(['mode','eligible','station','scenario','radius','undo','demo','results','stops']
+      .map(name => [name, root.querySelector('[data-' + name + ']')]));
+    const key = point => point.join(',');
+    const distance = (a,b) => Math.hypot((a[0]-b[0])*69000,(a[1]-b[1])*111200);
+    const nodes = [];
+    const byCoordinate = new Map();
+    function graphNode(point) {
+      const id = key(point);
+      if (!byCoordinate.has(id)) {
+        byCoordinate.set(id, nodes.length);
+        nodes.push({point, edges:new Map()});
+      }
+      return byCoordinate.get(id);
+    }
+    for (const line of [...geometry.street,...geometry.road]) {
+      for (let i=1;i<line.length;i++) {
+        const from = graphNode(line[i-1]), to = graphNode(line[i]);
+        const meters = distance(line[i-1],line[i]);
+        if (from === to) continue;
+        nodes[from].edges.set(to,meters);
+        nodes[to].edges.set(from,meters);
+      }
+    }
+    const remaining = new Set(nodes.keys());
+    let network = [];
+    for (const start of remaining) {
+      const component = [start];
+      remaining.delete(start);
+      for (let i=0;i<component.length;i++) {
+        for (const next of nodes[component[i]].edges.keys()) {
+          if (remaining.delete(next)) component.push(next);
+        }
+      }
+      if (component.length > network.length) network = component;
+    }
+    function snap(point) {
+      let closest = -1, meters = 500;
+      for (const id of network) {
+        const gap = distance(point,nodes[id].point);
+        if (gap < meters) {meters=gap;closest=id;}
+      }
+      return closest;
+    }
+    function shortest(start) {
+      const cost = new Float64Array(nodes.length).fill(Infinity);
+      const previous = new Int32Array(nodes.length).fill(-1);
+      const heap = [[0,start]];
+      cost[start] = 0;
+      while (heap.length) {
+        const [meters,id] = heap[0];
+        const last = heap.pop();
+        if (heap.length) {
+          let i=0;
+          while (2*i+1 < heap.length) {
+            let child=2*i+1;
+            if (child+1 < heap.length && heap[child+1][0] < heap[child][0]) child++;
+            if (last[0] <= heap[child][0]) break;
+            heap[i]=heap[child]; i=child;
+          }
+          heap[i]=last;
+        }
+        if (meters !== cost[id]) continue;
+        for (const [next,edge] of nodes[id].edges) {
+          const candidate = meters + edge;
+          if (candidate >= cost[next]) continue;
+          cost[next]=candidate; previous[next]=id;
+          let i=heap.length;
+          heap.push([candidate,next]);
+          while (i>0) {
+            const parent=(i-1)>>1;
+            if (heap[parent][0] <= candidate) break;
+            heap[i]=heap[parent]; i=parent;
+          }
+          heap[i]=[candidate,next];
+        }
+      }
+      return {cost,previous};
+    }
+    function optimalTour(ids, trees) {
+      const count = ids.length-1;
+      if (!count) return {meters:0,order:[ids[0]],lines:[]};
+      const full = (1<<count)-1;
+      const cost = new Float64Array((full+1)*count).fill(Infinity);
+      const last = new Int8Array(cost.length).fill(-1);
+      const leg = (a,b) => trees.get(ids[a]).cost[ids[b]];
+      for (let end=0;end<count;end++) cost[(1<<end)*count+end]=leg(0,end+1);
+      for (let mask=1;mask<=full;mask++) {
+        for (let end=0;end<count;end++) {
+          if (!(mask & (1<<end))) continue;
+          const before=mask^(1<<end);
+          for (let prev=0;prev<count;prev++) {
+            if (!(before & (1<<prev))) continue;
+            const candidate=cost[before*count+prev]+leg(prev+1,end+1);
+            if (candidate < cost[mask*count+end]) {
+              cost[mask*count+end]=candidate;
+              last[mask*count+end]=prev;
+            }
+          }
+        }
+      }
+      let end=-1, meters=Infinity;
+      for (let i=0;i<count;i++) {
+        const candidate=cost[full*count+i]+leg(i+1,0);
+        if (candidate < meters) {meters=candidate;end=i;}
+      }
+      const order=[ids[0]];
+      for (let mask=full;end>=0;) {
+        order.push(ids[end+1]);
+        const prev=last[mask*count+end];
+        mask^=1<<end;end=prev;
+      }
+      order.push(ids[0]);order.reverse();
+      const lines=[];
+      for (let i=1;i<order.length;i++) {
+        const from=order[i-1], to=order[i], line=[];
+        const previous=trees.get(from).previous;
+        for (let node=to;node!==-1;node=previous[node]) {
+          line.push(nodes[node].point);
+          if (node===from) break;
+        }
+        lines.push(line.reverse());
+      }
+      return {meters,order,lines};
+    }
+    const station=snap([7.80954,51.67847]);
+    const example = () => ({
+      depot:snap([7.7720,51.6833]),school:snap([7.8349,51.7047]),
+      parcels:[[7.8390,51.7060],[7.8370,51.7029],[7.8315,51.7026],
+        [7.8252,51.6951],[7.8017,51.6917],[7.8112,51.6787]]
+        .map((point,i) => ({id:snap(point),eligible:i!==2,station:i===4 || i===5})).filter(parcel=>parcel.id>=0)
+    });
+    let state=example(), history=[], scenario;
+    const cache=new Map();
+    function recalculate() {
+      const {depot,school,parcels}=state;
+      const all=new Set([depot,school,station,...parcels.map(parcel=>parcel.id)]);
+      for (const id of cache.keys()) if (!all.has(id)) cache.delete(id);
+      for (const id of all) if (!cache.has(id)) cache.set(id,shortest(id));
+      const radius=Number(form.radius.value);
+      const alternatives=[
+        ['door','Doorstep',false,false],['school','School',true,false],
+        ['station','Hamm Hbf',false,true],['combined','School + Hbf',true,true]
+      ].map(([value,label,useSchool,useStation])=>{
+        const assignments=parcels.map(parcel=>{
+          if (useStation && parcel.station) return 'station';
+          if (useSchool && parcel.eligible && distance(nodes[parcel.id].point,nodes[school].point)<=radius) return 'school';
+          return 'door';
+        });
+        const destinations=parcels.map((parcel,i)=>assignments[i]==='station'?station:assignments[i]==='school'?school:parcel.id);
+        const ids=[...new Set(destinations)].filter(id=>id!==depot);
+        return {value,label,assignments,destinations,route:optimalTour([depot,...ids],cache),count:ids.length};
+      });
+      scenario=alternatives.find(option=>option.value===form.scenario.value);
+      const km=value=>(value/1000).toFixed(1)+' km';
+      form.results.textContent=parcels.length+' parcels · '+alternatives.map(option=>
+        option.label+' '+km(option.route.meters)+' / '+option.count+' stops').join(' · ');
+      const stopName=id=>{
+        const numbers=scenario.destinations.flatMap((stop,i)=>stop===id?[i+1]:[]);
+        if(id===depot) return numbers.length?'Depot (parcels '+numbers.join(', ')+')':'Depot';
+        const labels=[];
+        if(id===school && numbers.some(number=>scenario.assignments[number-1]==='school')) labels.push('School');
+        if(id===station && numbers.some(number=>scenario.assignments[number-1]==='station')) labels.push('Hamm Hbf');
+        return (labels.length?labels.join(' / ')+' · parcels ':numbers.length===1?'Parcel ':'Parcels ')+numbers.join(', ');
+      };
+      form.stops.textContent=scenario.route.order.map(stopName).join(' → ');
+      form.undo.disabled=!history.length;
+      draw();
+    }
+    function click(point) {
+      const mode=form.mode.value;
+      if (mode==='inspect') return false;
+      const id=snap(point);
+      if (id<0) {detail.textContent='Choose a spot within 500 m of a connected mapped road.';return true;}
+      if (mode==='parcel' && state.parcels.length>=10) {
+        detail.textContent='This simulation supports up to 10 parcels. Undo a placement or reset the example.';
+        return true;
+      }
+      history.push(state);
+      state=mode==='parcel'?{...state,parcels:[...state.parcels,{id,eligible:form.eligible.checked,station:form.station.checked}]}:{...state,[mode]:id};
+      detail.textContent=mode==='parcel'?'Parcel '+state.parcels.length+' added.':mode==='school'?'School pickup point moved.':'Depot moved.';
+      recalculate();
+      return true;
+    }
+    function paint(context, project, color) {
+      if (!scenario) return;
+      context.strokeStyle=color('--viz-series-1','--blue');
+      context.lineWidth=3.5;
+      context.lineJoin='round';
+      for (const line of scenario.route.lines) {
+        context.beginPath();
+        line.forEach((point,i)=>{const [x,y]=project(point);if(i) context.lineTo(x,y);else context.moveTo(x,y);});
+        context.stroke();
+      }
+      const marks=[...state.parcels.map(({id},i)=>[id,String(i+1),scenario.assignments[i]!=='door']),
+        [state.school,'S',false],[station,'Hbf',false],[state.depot,'D',false]];
+      for (const [id,label,assigned] of marks) {
+        const [x,y]=project(nodes[id].point);
+        context.beginPath();
+        context.arc(x,y,label==='Hbf'?15:9,0,Math.PI*2);
+        context.fillStyle=color(assigned?'--muted':'--primary','--foreground');
+        context.fill();
+        context.strokeStyle=color('--foreground','--blue');
+        context.lineWidth=1;
+        context.stroke();
+        context.fillStyle=color(assigned?'--foreground':'--primary-foreground','--background');
+        context.textAlign='center';
+        context.fillText(label,x,y+4);
+      }
+      context.textAlign='start';
+    }
+    form.undo.addEventListener('click',()=>{if(history.length){state=history.pop();detail.textContent='Last change undone.';recalculate();}});
+    form.demo.addEventListener('click',()=>{state=example();history=[];detail.textContent='Example reset.';recalculate();});
+    root.querySelector('[data-clear]').addEventListener('click',()=>{
+      history.push(state);state={...state,parcels:[]};detail.textContent='Click the map to add your first parcel.';recalculate();
+    });
+    form.scenario.addEventListener('change',recalculate);
+    form.radius.addEventListener('change',recalculate);
+    return {click,paint,recalculate};
+  })();
+
+  function draw() {
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    if (!width || !height) return;
+    const dpr = devicePixelRatio;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.scale(dpr, dpr);
+    projection = geoMercator().center(center).translate([width / 2, height / 2])
+      .scale(Math.min(width / area, height / (0.177 * Math.PI / 180 / Math.cos(51.661 * Math.PI / 180))) * zoom);
+    const theme = getComputedStyle(root);
+    const color = (name, fallback) => theme.getPropertyValue(name).trim() || theme.getPropertyValue(fallback).trim();
+    ctx.fillStyle = color('--muted', '--background');
+    ctx.fillRect(0, 0, width, height);
+    districtPaths = districtGeometry.features.map(feature => {
+      const path = new Path2D();
+      for (const ring of feature.geometry.coordinates) {
+        ring.forEach((point,index) => {
+          const [x,y] = projection(point);
+          if (index === 0) path.moveTo(x,y);
+          else path.lineTo(x,y);
+        });
+        path.closePath();
+      }
+      return [feature.properties.name, path];
+    });
+    for (const [name, path] of districtPaths) {
+      ctx.globalAlpha = name === activeDistrict ? .21 : .035;
+      ctx.fillStyle = color('--viz-series-1', '--blue');
+      ctx.fill(path, 'evenodd');
+    }
+    for (const [layer, token, opacity, weight] of [
+      ['street','--muted-foreground',.24,.65], ['road','--foreground',.39,1.05],
+      ['rail','--foreground',.42,1.25], ['water','--blue',.92,2.4]
+    ]) {
+      ctx.globalAlpha = opacity;
+      ctx.strokeStyle = color(token, '--foreground');
+      ctx.lineWidth = weight;
+      ctx.setLineDash(layer === 'rail' ? [4,4] : []);
+      ctx.beginPath();
+      for (const line of geometry[layer]) {
+        line.forEach((point, index) => {
+          const [x,y] = projection(point);
+          if (index === 0) ctx.moveTo(x,y);
+          else ctx.lineTo(x,y);
+        });
+      }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    for (const [name, path] of districtPaths) {
+      const active = name === activeDistrict;
+      ctx.globalAlpha = active ? 1 : .40;
+      ctx.strokeStyle = active ? color('--viz-series-1', '--blue') : color('--foreground', '--muted-foreground');
+      ctx.lineWidth = active ? 2.5 : .85;
+      ctx.stroke(path);
+    }
+    ctx.globalAlpha = 1;
+    ctx.font = (theme.getPropertyValue('--font-size-base').trim() || '14px') + ' system-ui';
+    const boxes = [];
+    function label(name, x, y, leader) {
+      const w = ctx.measureText(name).width;
+      const box = [x-3,y-13,x+w+3,y+4];
+      if (box[0] < 2 || box[1] < 2 || box[2] > width-2 || box[3] > height-2 ||
+          boxes.some(b => box[0]<b[2] && box[2]>b[0] && box[1]<b[3] && box[3]>b[1])) return false;
+      boxes.push(box);
+      if (leader) {
+        ctx.strokeStyle = color('--muted-foreground','--foreground');
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(...leader);
+        ctx.lineTo(Math.max(x, Math.min(leader[0],x+w)),y-4);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = color('--muted','--background');
+      ctx.fillStyle = color('--foreground','--muted-foreground');
+      ctx.strokeText(name,x,y);
+      ctx.fillText(name,x,y);
+      return true;
+    }
+    simulator.paint(ctx, projection, color);
+    for (const place of carrierPlaces) {
+      const [x,y] = projection(place.position);
+      ctx.beginPath();
+      ctx.arc(x,y,place===activeCarrier?9:5,0,Math.PI*2);
+      ctx.fillStyle = place.brand==='DHL'?'#ffcd38':'#4ea9db';
+      ctx.strokeStyle = '#172d29';
+      ctx.lineWidth = place===activeCarrier?3:1;
+      ctx.fill();
+      ctx.stroke();
+    }
+    const pointPositions = places.map(([,point]) => projection(point));
+    const markerRects = [];
+    for (const index of [0,2,1,3,4,8,5,6,9,7,10,11]) {
+      const [x,y] = pointPositions[index];
+      const button = buttons[index];
+      const collision = markerRects.some(([mx,my]) => Math.abs(mx-x)<25 && Math.abs(my-y)<24);
+      button.hidden = root.querySelector('[data-mode]').value !== 'inspect' || collision || x < 16 || y < 16 || x > width - 16 || y > height - 16;
+      if (!button.hidden) {
+        markerRects.push([x,y]);
+        boxes.push([x-13,y-12,x+13,y+12]);
+      }
+      button.style.left = x + 'px';
+      button.style.top = y + 'px';
+    }
+    for (const index of [0,2,1,3,4,8,5,6,9,7,10,11]) {
+      if (buttons[index].hidden) continue;
+      const [x,y] = pointPositions[index];
+      const name = index === 2 ? 'Hamm Hbf' : places[index][0];
+      const w = ctx.measureText(name).width;
+      const offsets = index === 0 ? [[-w-19,4],[17,-16]] :
+        index === 2 ? [[17,18],[-w-17,20]] : [[17,-12],[-w-19,-12],[17,18],[-w-17,20]];
+      offsets.some(([dx,dy]) => label(name,x+dx,y+dy,[x,y]));
+    }
+    for (const [name,[point]] of Object.entries(districtNotes)) {
+      const [x,y] = projection(point);
+      const left = x-ctx.measureText(name).width/2;
+      [[0,0],[0,-17],[0,17],[-18,9],[18,9]].some(([dx,dy]) => label(name,left+dx,y+dy));
+    }
+  }
+  select.addEventListener('change', () => {
+    if (select.value.startsWith('district:')) chooseDistrict(select.value.slice(9), true);
+    else if (select.value) choose(Number(select.value), true);
+  });
+  root.querySelectorAll('[data-zoom]').forEach(button => button.addEventListener('click', () => {
+    zoom = Math.min(7, Math.max(.8, zoom * Number(button.dataset.zoom)));
+    draw();
+  }));
+  root.querySelector('[data-reset]').addEventListener('click', () => {
+    center = [...home];
+    zoom = 1;
+    activeDistrict = '';
+    select.value = '';
+    detail.textContent = 'Select a district or landmark.';
+    buttons.forEach(button => button.setAttribute('aria-pressed', 'false'));
+    draw();
+  });
+  canvas.addEventListener('pointerdown', event => {
+    canvas.setPointerCapture(event.pointerId);
+    drag = {x:event.clientX, y:event.clientY, projection, moved:false};
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<5) return;
+    drag.moved = true;
+    center = drag.projection.invert([width / 2 + drag.x - event.clientX, height / 2 + drag.y - event.clientY]);
+    center[0] = Math.max(7.67, Math.min(8, center[0]));
+    center[1] = Math.max(51.57, Math.min(51.75, center[1]));
+    draw();
+  });
+  canvas.addEventListener('pointerup', event => {
+    if (drag && !drag.moved) {
+      const bounds = canvas.getBoundingClientRect();
+      const location = projection.invert([event.clientX-bounds.left,event.clientY-bounds.top]);
+      if (simulator.click(location)) {drag=undefined;return;}
+      const place = carrierPlaces.find(({position}) => {
+        const [x,y] = projection(position);
+        return Math.hypot(x-(event.clientX-bounds.left),y-(event.clientY-bounds.top))<=11;
+      });
+      if (place) {showCarrier(place);drag=undefined;return;}
+      const dpr = devicePixelRatio;
+      const match = districtPaths.find(([,path]) => ctx.isPointInPath(path,
+        (event.clientX-bounds.left)*dpr,(event.clientY-bounds.top)*dpr,'evenodd'));
+      if (match) chooseDistrict(match[0], false);
+    }
+    drag = undefined;
+  });
+  for (const name of ['pointercancel','lostpointercapture']) {
+    canvas.addEventListener(name, () => {drag = undefined;});
+  }
+  new ResizeObserver(draw).observe(canvas);
+  root.querySelector('[data-mode]').addEventListener('change', draw);
+  detail.textContent = 'Click the map to add a parcel.';
+  simulator.recalculate();
+  root.addEventListener('carrier:layer', event => {
+    carrierPlaces = event.detail;
+    if (!carrierPlaces.includes(activeCarrier)) activeCarrier = undefined;
+    draw();
+  });
+  root.addEventListener('carrier:focus', event => {
+    activeCarrier = event.detail;
+    center = [...activeCarrier.position];
+    zoom = Math.max(zoom, 3);
+    root.querySelector('[data-mode]').value = 'inspect';
+    showCarrier(activeCarrier);
+  });
+  root.dispatchEvent(new Event('carrier:ready'));

@@ -1,0 +1,640 @@
+[
+  {
+    "brand": "DHL",
+    "category": "Depot",
+    "name": "DHL Paket-Zustellbasis Hamm",
+    "address": "",
+    "position": [
+      7.76443,
+      51.68836
+    ],
+    "source": "https://www.openstreetmap.org/way/241614804"
+  },
+  {
+    "brand": "DHL",
+    "category": "Depot",
+    "name": "Mechanisierte Zustellbasis Deutsche Post DHL",
+    "address": "K'Park-Straße 18",
+    "position": [
+      7.93158,
+      51.6775
+    ],
+    "source": "https://www.openstreetmap.org/way/345711447"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 121",
+    "address": "",
+    "position": [
+      7.82652,
+      51.67304
+    ],
+    "source": "https://www.openstreetmap.org/node/4338982027"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 131",
+    "address": "",
+    "position": [
+      7.82002,
+      51.71677
+    ],
+    "source": "https://www.openstreetmap.org/node/8809136086"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 136",
+    "address": "",
+    "position": [
+      7.80707,
+      51.69379
+    ],
+    "source": "https://www.openstreetmap.org/node/8174084680"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 143",
+    "address": "",
+    "position": [
+      7.74196,
+      51.66203
+    ],
+    "source": "https://www.openstreetmap.org/node/7556897884"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 144",
+    "address": "",
+    "position": [
+      7.78476,
+      51.66965
+    ],
+    "source": "https://www.openstreetmap.org/node/7977823084"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 150",
+    "address": "",
+    "position": [
+      7.83003,
+      51.70395
+    ],
+    "source": "https://www.openstreetmap.org/node/7823721710"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 154",
+    "address": "",
+    "position": [
+      7.83332,
+      51.66112
+    ],
+    "source": "https://www.openstreetmap.org/node/9208583507"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 159",
+    "address": "",
+    "position": [
+      7.75589,
+      51.66307
+    ],
+    "source": "https://www.openstreetmap.org/node/8062557179"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 160",
+    "address": "",
+    "position": [
+      7.818,
+      51.66812
+    ],
+    "source": "https://www.openstreetmap.org/node/9208583506"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 185",
+    "address": "",
+    "position": [
+      7.81809,
+      51.70201
+    ],
+    "source": "https://www.openstreetmap.org/node/9165539754"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 186",
+    "address": "",
+    "position": [
+      7.94933,
+      51.69059
+    ],
+    "source": "https://www.openstreetmap.org/node/9579017379"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 187",
+    "address": "",
+    "position": [
+      7.88632,
+      51.68649
+    ],
+    "source": "https://www.openstreetmap.org/node/11151089232"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 188",
+    "address": "",
+    "position": [
+      7.73612,
+      51.66089
+    ],
+    "source": "https://www.openstreetmap.org/node/9210439451"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 189",
+    "address": "",
+    "position": [
+      7.87314,
+      51.67469
+    ],
+    "source": "https://www.openstreetmap.org/node/11151089203"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 203",
+    "address": "",
+    "position": [
+      7.68855,
+      51.67125
+    ],
+    "source": "https://www.openstreetmap.org/node/9215041853"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 206",
+    "address": "",
+    "position": [
+      7.87777,
+      51.73957
+    ],
+    "source": "https://www.openstreetmap.org/node/9278569722"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 207",
+    "address": "",
+    "position": [
+      7.77131,
+      51.69825
+    ],
+    "source": "https://www.openstreetmap.org/node/9431588603"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 208",
+    "address": "",
+    "position": [
+      7.82435,
+      51.69529
+    ],
+    "source": "https://www.openstreetmap.org/node/9208584320"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 212",
+    "address": "",
+    "position": [
+      7.80267,
+      51.68913
+    ],
+    "source": "https://www.openstreetmap.org/node/9208584351"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 215",
+    "address": "",
+    "position": [
+      7.80973,
+      51.69122
+    ],
+    "source": "https://www.openstreetmap.org/node/9208584350"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 216",
+    "address": "",
+    "position": [
+      7.81325,
+      51.68309
+    ],
+    "source": "https://www.openstreetmap.org/node/9579017419"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 217",
+    "address": "",
+    "position": [
+      7.8028,
+      51.68799
+    ],
+    "source": "https://www.openstreetmap.org/node/11987676702"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 218",
+    "address": "",
+    "position": [
+      7.82085,
+      51.69497
+    ],
+    "source": "https://www.openstreetmap.org/node/11987675724"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 219",
+    "address": "",
+    "position": [
+      7.80752,
+      51.69511
+    ],
+    "source": "https://www.openstreetmap.org/node/11989851237"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 221",
+    "address": "",
+    "position": [
+      7.7941,
+      51.68841
+    ],
+    "source": "https://www.openstreetmap.org/node/11989851236"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 222",
+    "address": "",
+    "position": [
+      7.77381,
+      51.69581
+    ],
+    "source": "https://www.openstreetmap.org/node/9431588604"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 223",
+    "address": "",
+    "position": [
+      7.78066,
+      51.65967
+    ],
+    "source": "https://www.openstreetmap.org/node/11691252679"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 224",
+    "address": "",
+    "position": [
+      7.78229,
+      51.66665
+    ],
+    "source": "https://www.openstreetmap.org/node/11989851235"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 225",
+    "address": "",
+    "position": [
+      7.76307,
+      51.66726
+    ],
+    "source": "https://www.openstreetmap.org/node/11989851234"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 226",
+    "address": "Ökonomierat-Peitzmeier-Platz 2",
+    "position": [
+      7.82826,
+      51.66514
+    ],
+    "source": "https://www.openstreetmap.org/node/10042708418"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 227",
+    "address": "",
+    "position": [
+      7.81756,
+      51.67061
+    ],
+    "source": "https://www.openstreetmap.org/node/11989851233"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 228",
+    "address": "",
+    "position": [
+      7.795,
+      51.66878
+    ],
+    "source": "https://www.openstreetmap.org/node/11989851232"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 229",
+    "address": "",
+    "position": [
+      7.83757,
+      51.6715
+    ],
+    "source": "https://www.openstreetmap.org/node/11989851231"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 232",
+    "address": "",
+    "position": [
+      7.85349,
+      51.65801
+    ],
+    "source": "https://www.openstreetmap.org/node/9796584722"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 233",
+    "address": "",
+    "position": [
+      7.84286,
+      51.64566
+    ],
+    "source": "https://www.openstreetmap.org/node/11989889691"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 234",
+    "address": "",
+    "position": [
+      7.82277,
+      51.66888
+    ],
+    "source": "https://www.openstreetmap.org/node/11989889690"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 235",
+    "address": "",
+    "position": [
+      7.84209,
+      51.67405
+    ],
+    "source": "https://www.openstreetmap.org/node/11989889689"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 253",
+    "address": "",
+    "position": [
+      7.92186,
+      51.70925
+    ],
+    "source": "https://www.openstreetmap.org/node/12607048804"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 253",
+    "address": "",
+    "position": [
+      7.76051,
+      51.69501
+    ],
+    "source": "https://www.openstreetmap.org/node/11989889688"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 254",
+    "address": "",
+    "position": [
+      7.74621,
+      51.68781
+    ],
+    "source": "https://www.openstreetmap.org/node/11989889687"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 255",
+    "address": "",
+    "position": [
+      7.75178,
+      51.69635
+    ],
+    "source": "https://www.openstreetmap.org/node/11989889686"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 256",
+    "address": "",
+    "position": [
+      7.75751,
+      51.70379
+    ],
+    "source": "https://www.openstreetmap.org/node/11847794066"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 257",
+    "address": "",
+    "position": [
+      7.76119,
+      51.7101
+    ],
+    "source": "https://www.openstreetmap.org/node/11989889685"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 614",
+    "address": "",
+    "position": [
+      7.74562,
+      51.7004
+    ],
+    "source": "https://www.openstreetmap.org/node/14006069008"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 617",
+    "address": "",
+    "position": [
+      7.73471,
+      51.69451
+    ],
+    "source": "https://www.openstreetmap.org/node/14006069004"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 701",
+    "address": "",
+    "position": [
+      7.78348,
+      51.6421
+    ],
+    "source": "https://www.openstreetmap.org/node/11989889684"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Locker 702",
+    "address": "",
+    "position": [
+      7.88494,
+      51.6889
+    ],
+    "source": "https://www.openstreetmap.org/node/12620918052"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Packstation 122",
+    "address": "",
+    "position": [
+      7.83283,
+      51.70771
+    ],
+    "source": "https://www.openstreetmap.org/node/4322960886"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Packstation 193",
+    "address": "",
+    "position": [
+      7.75444,
+      51.64555
+    ],
+    "source": "https://www.openstreetmap.org/node/9353746814"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Packstation 194",
+    "address": "",
+    "position": [
+      7.76116,
+      51.64825
+    ],
+    "source": "https://www.openstreetmap.org/node/9853269303"
+  },
+  {
+    "brand": "DHL",
+    "category": "Locker",
+    "name": "DHL Packstation 209",
+    "address": "",
+    "position": [
+      7.83019,
+      51.7032
+    ],
+    "source": "https://www.openstreetmap.org/node/12293536413"
+  },
+  {
+    "brand": "DHL",
+    "category": "Pickup shop",
+    "name": "DHL Pickup shop",
+    "address": "",
+    "position": [
+      7.7347,
+      51.69389
+    ],
+    "source": "https://www.openstreetmap.org/node/3992030347"
+  },
+  {
+    "brand": "DHL",
+    "category": "Pickup shop",
+    "name": "DHL Pickup shop",
+    "address": "",
+    "position": [
+      7.83352,
+      51.7051
+    ],
+    "source": "https://www.openstreetmap.org/node/4071933903"
+  },
+  {
+    "brand": "DHL",
+    "category": "Pickup shop",
+    "name": "DHL Postfiliale 633",
+    "address": "",
+    "position": [
+      7.86603,
+      51.69192
+    ],
+    "source": "https://www.openstreetmap.org/node/5807583086"
+  },
+  {
+    "brand": "Hermes",
+    "category": "Pickup shop",
+    "name": "Hermes Pickup shop",
+    "address": "",
+    "position": [
+      7.81892,
+      51.67548
+    ],
+    "source": "https://www.openstreetmap.org/node/4197344349"
+  },
+  {
+    "brand": "Hermes",
+    "category": "Pickup shop",
+    "name": "Kiosk",
+    "address": "Marker Dorfstraße 123",
+    "position": [
+      7.86905,
+      51.6813
+    ],
+    "source": "https://www.openstreetmap.org/way/133944127"
+  }
+]
