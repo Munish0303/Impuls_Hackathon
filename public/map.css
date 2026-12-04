@@ -396,5 +396,133 @@ summary { color: var(--primary); cursor: pointer; font-size: .875rem; font-weigh
   .impact-summary dd { font-size: 1.5rem; }
 }
 
+/* ---- Real-life scenario cards --------------------------------------------- */
+.scenario-bar { margin: -6px 0 16px; }
+.scenario-cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.scenario-card {
+  --c: var(--mint);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 76px;
+  padding: 12px 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  font-weight: 500;
+  transition: transform .2s, box-shadow .2s, border-color .2s, background .2s;
+}
+.scenario-card::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--c);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .3s;
+}
+.scenario-card:not(:disabled):hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); filter: none; }
+.scenario-card[aria-pressed=true] {
+  border-color: color-mix(in srgb, var(--c) 55%, transparent);
+  background: color-mix(in srgb, var(--c) 7%, #fff);
+  color: var(--foreground);
+}
+.scenario-card[aria-pressed=true]::after { transform: scaleX(1); }
+.scenario-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  color: color-mix(in srgb, var(--c) 78%, #1E293B);
+}
+.scenario-card[aria-pressed=true] .scenario-icon { background: var(--c); color: #fff; }
+.scenario-icon svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.scenario-text { display: grid; gap: 1px; min-width: 0; }
+.scenario-text strong { font-family: var(--display-font); font-stretch: 105%; font-size: .9375rem; font-weight: 750; line-height: 1.2; }
+.scenario-text small { color: var(--muted-foreground); font-size: .78rem; line-height: 1.3; }
+.scenario-tag {
+  justify-self: start;
+  margin-bottom: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #14967F1f;
+  color: var(--mint-ink);
+  font-size: .6875rem;
+  font-weight: 750;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+/* ---- Scenario story --------------------------------------------------------- */
+.scenario-story { position: relative; overflow: hidden; border-top: 3px solid var(--mint); background: linear-gradient(160deg, #14967F0d, transparent 55%), var(--surface); }
+.scenario-story article { display: grid; gap: 9px; }
+.scenario-story h2 { font-size: 1.15rem; letter-spacing: -.015em; }
+.scenario-story p { color: var(--muted-foreground); font-size: .875rem; }
+.scenario-story .story-kicker {
+  color: var(--coral-ink);
+  font-family: var(--display-font);
+  font-stretch: 125%;
+  font-size: .6875rem;
+  font-weight: 750;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.data-notes { display: grid; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; font-size: .8125rem; }
+.data-notes li { position: relative; padding-left: 16px; color: var(--muted-foreground); }
+.data-notes li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: .5em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+.data-notes a { color: var(--foreground); font-weight: 650; text-decoration-color: #14967F80; }
+.rate-control { display: grid; gap: 4px; font-weight: 600; }
+.rate-control > span { display: flex; justify-content: space-between; gap: 8px; }
+.rate-control output {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #F59E0B26;
+  color: #92400E;
+  font-variant-numeric: tabular-nums;
+}
+.rate-control input[type=range] { width: 100%; padding: 0; border: 0; accent-color: var(--mint); }
+
+/* ---- Before/after bars in Route impact -------------------------------------- */
+.impact-bars { display: grid; gap: 9px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #334155; }
+.impact-bar { display: grid; grid-template-columns: minmax(130px, .8fr) minmax(0, 2fr) auto; align-items: center; gap: 12px; font-size: .8125rem; }
+.bar-label { color: #CBD5E1; }
+.bar-track { display: flex; height: 12px; overflow: hidden; border-radius: 999px; background: #334155; }
+.bar-van, .bar-bike { height: 100%; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.impact-bar .bar-van { background: #F2806F; }
+.impact-bar.is-next .bar-van { background: #3CC9AE; }
+.bar-bike { background: repeating-linear-gradient(135deg, #3CC9AE 0 4px, #3CC9AE66 4px 8px); }
+.bar-value { min-width: 4.5rem; color: #F8FAFC; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+@media (max-width: 1180px) {
+  .scenario-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .scenario-cards { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+  .scenario-card { flex: 0 0 min(250px, 78vw); scroll-snap-align: start; }
+  .impact-bar { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+  .impact-bar .bar-track { grid-column: 1 / -1; grid-row: 2; }
+}
+
 .vehicle-marker[data-kind=person] { width: 25px; height: 25px; padding: 3px; }
 .fleet > div[data-kind=person] .vehicle-card-button { padding-block: 3px; }

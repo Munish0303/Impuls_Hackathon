@@ -30,6 +30,9 @@ const {geoMercator} = window.d3;
   const districtGeometry = await loadJSON('/data/districts.json');
   const city = cityBoundary(districtGeometry.features);
   const microhubSites = await loadJSON('/data/microhubs.json');
+  // One sample round of 48 addresses drawn from OpenStreetMap buildings by
+  // scripts/build_scenarios.py.
+  const realRound = await loadJSON('/data/scenarios.json');
   const view3d = root.querySelector('[data-3d]');
   let buildingIndex, pitched = true, previousView;
   const aerialToggle=root.querySelector('[data-aerial]');
@@ -399,15 +402,73 @@ const {geoMercator} = window.d3;
       card.append(title,note,shop,evidence);
       form['hub-sites'].append(card);
     }
+    // Opt-in and not-home rates for the real-life sample. Each sampled parcel
+    // has three fixed draws, so a rate always flags the same recipients.
+    // Office: assumption (no Hamm survey yet). Station: 4% of German parcels
+    // already go to Paketstations (BPEX 2026). Not home: 92–93% first-attempt
+    // delivery for GLS, Hermes and DPD (BVOH/parcelLab).
+    const rates={office:.2,station:.04,away:.07};
+    const flags=parcel=>parcel.draws?{
+      office:parcel.draws[0]<rates.office,station:parcel.draws[1]<rates.station,away:parcel.draws[2]<rates.away
+    }:{};
     const example = () => ({
       depot:snap([7.7720,51.6833]),school:snap([7.8349,51.7047]),office:snap([7.811049,51.679997]),
-      parcels:[[7.8390,51.7060],[7.8370,51.7029],[7.8315,51.7026],
-        [7.8252,51.6951],[7.8017,51.6917],[7.8112,51.6787]]
-        .map((point,i) => ({id:snap(point),eligible:i!==2,office:i%2===0,station:i===4 || i===5,away:i===1 || i===3,
-          carrier:deliveryPartners[i%deliveryPartners.length]}))
+      parcels:realRound.parcels
+        .map(({point,street,carrier,draws}) => ({id:snap(point),street:street || undefined,near:Boolean(street),carrier,draws,
+          eligible:true,returnPickup:false}))
         .filter(parcel=>parcel.id>=0)
+        .map(parcel=>({...parcel,...flags(parcel)}))
     });
     let state=example(), history=[], scenario, comparison, pilotPlan, pilotVehicles=[];
+    // Real-life scenarios: each loads the 48-address sample with one view.
+    const presets={
+      ebikes:{view:'microhubs',center:[7.8045,51.6872],zoom:2.15},
+      office:{view:'office',center:[7.8045,51.6872],zoom:2.15},
+      hbf:{view:'paketstation',center:[7.8045,51.6872],zoom:2.15},
+      today:{view:'independent',center:[7.8045,51.6872],zoom:2.15},
+      custom:{view:'shared',center:[7.8113,51.6830],zoom:3.1,empty:true},
+    };
+    let activePreset='ebikes';
+    const presetCards=[...document.querySelectorAll('[data-preset]')];
+    const stories=[...document.querySelectorAll('[data-story]')];
+    function syncPreset() {
+      const view=form.scenario.value;
+      if (presets[activePreset]?.view!==view) activePreset=Object.keys(presets).find(name=>!presets[name].empty && presets[name].view===view) || '';
+      for (const card of presetCards) card.setAttribute('aria-pressed',String(card.dataset.preset===activePreset));
+      const story=stories.find(item=>item.dataset.story===activePreset) || stories.find(item=>item.dataset.story==='other');
+      for (const item of stories) item.hidden=item!==story;
+    }
+    function applyPreset(name,{initial=false}={}) {
+      const preset=presets[name] || presets.ebikes;
+      activePreset=presets[name]?name:'ebikes';
+      tracking.stopFollowing();
+      if (!initial) history.push(state);
+      state=preset.empty?{...example(),parcels:[]}:example();
+      form.scenario.value=preset.view;
+      focusedHub=undefined;
+      center=[...preset.center];
+      zoom=preset.zoom;
+      activeDistrict='';
+      mapPlace.textContent='Hamm';
+      detail.textContent='';
+      parcelStatus.textContent=initial?'':preset.empty?'Parcels cleared. Add your own by street or on the map.':'Scenario loaded with '+state.parcels.length+' sample addresses.';
+      if (!initial) window.history.replaceState(null,'','?scenario='+activePreset);
+      recalculate();
+      if (preset.empty && !initial) setPicking(true);
+    }
+    for (const card of presetCards) card.addEventListener('click',()=>applyPreset(card.dataset.preset));
+    for (const input of document.querySelectorAll('[data-rate]')) {
+      const output=document.querySelector('[data-rate-out="'+input.dataset.rate+'"]');
+      const show=()=>{output.textContent=input.value+'%';};
+      show();
+      rates[input.dataset.rate]=Number(input.value)/100;
+      input.addEventListener('input',()=>{
+        rates[input.dataset.rate]=Number(input.value)/100;
+        show();
+        state={...state,parcels:state.parcels.map(parcel=>parcel.draws?{...parcel,...flags(parcel)}:parcel)};
+        recalculate();
+      });
+    }
     const cache=new Map();
     function recalculate() {
       const {depot,school,office,parcels}=state;
@@ -560,9 +621,10 @@ const {geoMercator} = window.d3;
       tracking.setRoutes(useHubs?pilotVehicles:view==='independent'
         ? ownRoutes.map(({brand,route})=>vehicle(brand,brand+' van',carriers[brand].color,route,carrierReturns.get(brand)))
         : [vehicle(view,view==='shared'?'Coordinator van':'Delivery van','#46ead5',scenario.route,sharedReturns,view!=='shared'),...recipientTrips]);
-      form.results.textContent=pilotPlan?parcels.length+' parcels'+returnLabel(totalReturns)+' · '+
+      const parcelCount=parcels.length+(parcels.length===1?' parcel':' parcels');
+      form.results.textContent=pilotPlan?parcelCount+returnLabel(totalReturns)+' · '+
         km(pilotPlan.feeder.route.meters)+' feeder van · '+km(pilotPlan.bikes.reduce((sum,bike)=>sum+bike.route.meters,0))+' cargo e-bikes':
-        parcels.length+' parcels'+returnLabel(totalReturns)+' · '+alternatives.map(option=>
+        parcelCount+returnLabel(totalReturns)+' · '+alternatives.map(option=>
         option.label+' '+km(option.route.meters)+' / '+option.count+' stops').join(' · ')+
         (comparison.secondStops?' · Second attempt '+km(comparison.secondAttempt.meters)+' / '+comparison.secondStops+' stops':'');
       form.stops.textContent=pilotPlan?(
@@ -575,7 +637,7 @@ const {geoMercator} = window.d3;
           return 'Parcels '+numbers.join(', ')+returns;
         }).join(' → ')).join(' · ')
         : scenario.route.order.map(stopName).join(' → ');
-      form['manifest-count'].textContent=parcels.length+' deliveries'+returnLabel(totalReturns);
+      form['manifest-count'].textContent=parcels.length+(parcels.length===1?' delivery':' deliveries')+returnLabel(totalReturns);
       form.manifest.replaceChildren(...parcels.map((parcel,i)=>{
         const item=document.createElement('li');
         const name=document.createElement('span');
@@ -603,19 +665,23 @@ const {geoMercator} = window.d3;
       }));
       updateComparison();
       form.undo.disabled=!history.length;
+      syncPreset();
       draw();
     }
     function parcelName(parcel) {
       return parcel.carrier+(parcel.street?(parcel.near?' near ':' at ')+parcel.street:'');
     }
-    // Index of the parcel marker under a screen point, or -1. Markers are
-    // drawn with a 9 px radius; the extra slack helps on touch screens. Later
-    // parcels are drawn on top, so they win when markers overlap.
+    // Parcel markers shrink when the map shows many of them at once.
+    const markerRadius=()=>state.parcels.length>16 && zoom<5?7:9;
+    // Index of the parcel marker under a screen point, or -1. The extra slack
+    // helps on touch screens. Later parcels are drawn on top, so they win
+    // when markers overlap.
     function parcelAt([x,y],project) {
       if (!['inspect','parcel'].includes(form.mode.value)) return -1;
+      const reach=markerRadius()+3;
       for (let i=state.parcels.length-1;i>=0;i--) {
         const [px,py]=project(nodes[state.parcels[i].id].point);
-        if (Math.hypot(px-x,py-y)<=12) return i;
+        if (Math.hypot(px-x,py-y)<=reach) return i;
       }
       return -1;
     }
@@ -709,7 +775,7 @@ const {geoMercator} = window.d3;
       const baseLabel=locker?(form.retry.value==='dedicated'?'Doorstep + second-attempt run':'Doorstep + retries in next round'):'Coordinated doorstep';
       if (pickup) {
         root.querySelector('[data-pickup-location]').textContent={
-          office:'O marks the modeled office. The example uses Gustav-Heinemann-Straße near the Technisches Rathaus. Employees who opt in collect at reception and take the parcel home after work. Move the office under Map editing.',
+          office:'O marks the office drop on Gustav-Heinemann-Straße, by the Technisches Rathaus. Recipients who work there and opt in collect at reception and take the parcel home after work. Move the office under Map editing.',
           school:'S marks the modeled school collection point. The example uses Heessen. Families opt in and must live within the selected road-distance radius.',
           station:'Hbf marks the pickup point at Willy-Brandt-Platz. Recipients who already pass Hamm Hbf opt in.',
           combined:'S and Hbf mark the school and station pickup points. Station opt-in takes priority, then eligible families within the school radius.',
@@ -757,6 +823,12 @@ const {geoMercator} = window.d3;
       for (const [name,value] of Object.entries(impact)) {
         root.querySelector('[data-impact="'+name+'"]').textContent=comparison.hasParcels?value:'—';
       }
+      // Bars: the baseline's van kilometres against the chosen scenario.
+      const viaName={office:'Van with office drop',station:'Van with Hbf pickup',school:'Van with school pickup',
+        combined:'Van with school + Hbf pickup',paketstation:'Van with Hbf Paketstation'}[scenario.value];
+      paintBars(pickup?{base:[baseLabel,baseKm,0],next:[viaName+(extraKm?' + car trips':''),vanKm+extraKm,0]}:
+        hubRows?{base:['Separate carrier vans',hubRows[0].van,0],next:['Feeder van + cargo e-bikes',hubRows[1].van,hubRows[1].bike]}:
+        {base:[comparison.ownRoutes.length+' separate carrier vans',separate,0],next:['One shared van',shared,0]});
       const costLabel=root.querySelector('[data-cost-label]');
       costLabel.textContent=euros<0?'Additional operating cost':'Operating cost saved';
       costLabel.parentElement.classList.toggle('cost-increase',euros<0);
@@ -766,6 +838,18 @@ const {geoMercator} = window.d3;
         (saved<0?' L more':' L less')+' fuel · '+Math.abs(saved*usage*2.68).toFixed(2)+(saved<0?' kg more':' kg less')+' tailpipe CO₂ · €'+
         Math.abs(euros).toFixed(2)+(euros<0?' higher':' lower')+' estimated operating cost.':
         'Add parcels to compare the two operating models.';
+    }
+    const barBox=root.querySelector('[data-impact-bars]');
+    function paintBars({base,next}) {
+      const max=Math.max(base[1]+base[2],next[1]+next[2],.001);
+      barBox.hidden=!comparison.hasParcels;
+      for (const [key,[label,van,bike]] of Object.entries({base,next})) {
+        const row=barBox.querySelector('[data-bar="'+key+'"]');
+        row.querySelector('.bar-label').textContent=label;
+        row.querySelector('.bar-van').style.width=(van/max*100)+'%';
+        row.querySelector('.bar-bike').style.width=(bike/max*100)+'%';
+        row.querySelector('.bar-value').textContent=bike?van.toFixed(1)+' km van · '+bike.toFixed(1)+' km e-bike':van.toFixed(1)+' km';
+      }
     }
     function paint(context, project, color) {
       if (!scenario) return;
@@ -790,25 +874,41 @@ const {geoMercator} = window.d3;
       }
       context.setLineDash([]);
       const mode=form.mode.value;
-      const marks=state.parcels.map(({id},i)=>[id,String(i+1),scenario.assignments[i]!=='door']);
-      if (scenario.value==='office' || mode==='office') marks.push([state.office,'O',false]);
-      if (['school','combined'].includes(scenario.value) || mode==='school') marks.push([state.school,'S',false]);
-      if (['station','combined','paketstation'].includes(scenario.value)) marks.push([station,'Hbf',false]);
-      marks.push([state.depot,'D',false]);
-      for (const [id,label,assigned] of marks) {
+      // Brand palette: mint = doorstep, amber = handed over at a pickup point,
+      // coral = recipient not home (goes to the Paketstation).
+      const fills={door:['#14967F','#fff'],handoff:['#F59E0B','#1E293B'],missed:['#E85D4A','#fff'],place:['#F59E0B','#1E293B'],depot:['#F8FAFC','#1E293B']};
+      const radius=markerRadius();
+      const marks=state.parcels.map(({id},i)=>{
+        const kind=scenario.assignments[i];
+        return [id,String(i+1),kind==='door'?'door':kind==='missed'?'missed':'handoff',radius];
+      });
+      if (scenario.value==='office' || mode==='office') marks.push([state.office,'O','place',12]);
+      if (['school','combined'].includes(scenario.value) || mode==='school') marks.push([state.school,'S','place',12]);
+      if (['station','combined','paketstation'].includes(scenario.value)) marks.push([station,'Hbf','place',16]);
+      marks.push([state.depot,'D','depot',12]);
+      const labelFont=context.font;
+      context.textAlign='center';
+      context.textBaseline='middle';
+      for (const [id,label,kind,size] of marks) {
         const [x,y]=project(nodes[id].point);
+        const [fill,ink]=fills[kind];
         context.beginPath();
-        context.arc(x,y,label==='Hbf'?15:9,0,Math.PI*2);
-        context.fillStyle=color(assigned?'--muted':'--primary','--foreground');
+        context.arc(x,y,size,0,Math.PI*2);
+        context.fillStyle=fill;
+        context.shadowColor='#0008';
+        context.shadowBlur=6;
         context.fill();
-        context.strokeStyle=color('--foreground','--blue');
-        context.lineWidth=1;
+        context.shadowBlur=0;
+        context.strokeStyle='#0F172A';
+        context.lineWidth=1.5;
         context.stroke();
-        context.fillStyle=color(assigned?'--foreground':'--primary-foreground','--background');
-        context.textAlign='center';
-        context.fillText(label,x,y+4);
+        context.fillStyle=ink;
+        context.font=(size<9?'700 9.5px ':size>9?'800 12px ':'700 11px ')+'Inter, system-ui, sans-serif';
+        context.fillText(label,x,y+.5);
       }
       context.textAlign='start';
+      context.textBaseline='alphabetic';
+      context.font=labelFont;
       if (pilotPlan) {
         const shops=new Map(pilotPlan.active.map(hub=>[hub.shop.address,hub.shop.position]));
         for (const [label,location] of shops) {
@@ -834,7 +934,12 @@ const {geoMercator} = window.d3;
       }
     }
     form.undo.addEventListener('click',()=>{if(history.length){state=history.pop();parcelStatus.textContent='Last change undone.';recalculate();}});
-    form.demo.addEventListener('click',()=>{state=example();history=[];parcelStatus.textContent='Example reset.';recalculate();});
+    form.demo.addEventListener('click',()=>{
+      history.push(state);
+      state=presets[activePreset]?.empty?{...example(),parcels:[]}:example();
+      parcelStatus.textContent='Scenario reset to the '+state.parcels.length+' sample addresses.';
+      recalculate();
+    });
     root.querySelector('[data-clear]').addEventListener('click',()=>{
       history.push(state);state={...state,parcels:[]};parcelStatus.textContent='Parcels cleared.';recalculate();
     });
@@ -886,7 +991,11 @@ const {geoMercator} = window.d3;
       form.manifest.querySelector('[data-index="'+index+'"][data-field="'+field+'"]').focus();
     });
     for (const field of [form.detour,form['locker-fee'],form.efficiency,form.cost,form.fee,form['bike-rate'],form.handling,form['hub-fee']]) field.addEventListener('input',updateComparison);
-    return {click,parcelAt,place,paint,recalculate};
+    function start() {
+      const name=new URLSearchParams(location.search).get('scenario');
+      applyPreset(presets[name]?name:'ebikes',{initial:true});
+    }
+    return {click,parcelAt,place,paint,recalculate,start};
   })();
 
   function draw() {
@@ -1138,7 +1247,7 @@ const {geoMercator} = window.d3;
   });
   new ResizeObserver(draw).observe(canvas);
   root.querySelector('[data-mode]').addEventListener('change', draw);
-  simulator.recalculate();
+  simulator.start();
   for (const {image} of photos) image.addEventListener('load',draw);
   loadBuildings().then(draw).catch(()=>{detail.textContent='Building data could not load.';});
   root.addEventListener('carrier:layer', event => {

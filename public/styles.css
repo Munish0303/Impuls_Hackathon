@@ -143,6 +143,18 @@ main {
 }
 
 .workspace-heading p { color: var(--muted-foreground); max-width: 70ch; }
+@media (min-width: 1100px) {
+  /* Title left, introduction right: keeps the map high on the page. */
+  .workspace-heading {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 50ch);
+    column-gap: clamp(28px, 4vw, 64px);
+    align-items: end;
+    padding-block: 26px 20px;
+  }
+  .workspace-heading .eyebrow { grid-column: 1; }
+  .workspace-heading h1 { grid-column: 1; font-size: clamp(2rem, 2.75vw, 2.6rem); }
+  .workspace-heading p:not(.eyebrow) { grid-column: 2; grid-row: 1 / span 2; font-size: .9375rem; }
+}
 
 button, select, input {
   min-width: 0;

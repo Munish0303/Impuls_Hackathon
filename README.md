@@ -1,6 +1,6 @@
 # Hamm Loop Logistics
 
-An interactive 3D map and delivery-route simulator for the Hammer Makeathon. Compare Amazon, Hermes, GLS, and DPD running separate depot tours with a third-party van delivering their combined parcel list. The school, office, Hamm Hbf, and microhub pickup scenarios are also available.
+An interactive 3D map and delivery-route simulator for the Hammer Makeathon. Compare Amazon, Hermes, GLS, and DPD running separate depot tours with a third-party van delivering their combined parcel list. The simulator opens on a real-life base case: 48 delivery addresses sampled from OpenStreetMap buildings in Hamm, delivered by a feeder van and cargo e-bikes. Office drop, Hamm Hbf Paketstation, school pickup and today's separate vans are also available.
 
 ## Run locally
 
@@ -10,11 +10,18 @@ python -m http.server 8000 --directory public
 
 Open [localhost:8000](http://localhost:8000) for the Benefits page and [localhost:8000/demo/](http://localhost:8000/demo/) for the live route simulator. Both run in the browser with local data and do not need an API key.
 
-On Windows with Edge and Python Playwright installed, run `python scripts/check_site.py` to check route calculations, carrier selection, map focus, mobile layout and the benefits page.
+On Windows with Edge and Python Playwright installed, run `python scripts/check_site.py` to check the real-life scenarios, route calculations, carrier selection, map focus, mobile layout and the home page.
+
+The sample round and the home page map are generated from the data in `public/data/`. After changing that data, rebuild them in this order:
+
+```sh
+python scripts/build_scenarios.py
+python scripts/build_hero_map.py
+```
 
 ## Benefits page
 
-The home page, [localhost:8000](http://localhost:8000), explains the Challenge 3 idea ("One City, Many Carriers") as a normal scrolling page. It covers what we provide, how carriers save money (with a fair cost split worked through for the demo round), how the service cuts CO₂, a savings calculator, and who builds, uses and pays for it. The header links it with the live demo.
+The home page, [localhost:8000](http://localhost:8000), explains the Challenge 3 idea ("One City, Many Carriers") as a normal scrolling page. The hero map shows the demo's 48 sample addresses on central Hamm's real streets, switching between today's four carrier vans and the Hamm Loop feeder van with cargo e-bikes. The page covers what we provide, four real-life scenarios that open the demo directly, how carriers save money (with a fair cost split worked through for the demo round), how the service cuts CO₂, a savings calculator, and who builds, uses and pays for it. The header links it with the live demo.
 
 The calculator estimates tour length as 0.7124 × 1.3 × √(stops × area), using Beardwood–Halton–Hammersley with a factor for real roads. *K* carriers covering the same area therefore drive √*K* times as far as one shared route. Stops come from the ICEM 2018 study for Hamm-Mitte, scaled by national parcel growth to 2025 (BPEX). The headline and environment figures use the calculator's default assumptions. Depot-to-area driving, driver wages and locker rent are left out. The page lists every source and assumption at the bottom.
 
@@ -25,6 +32,25 @@ The calculator estimates tour length as 0.7124 × 1.3 × √(stops × area), usi
 3. Deploy. The checked-in configuration serves `public/` as a static site, with no build or environment variables.
 
 [Vercel build configuration](https://vercel.com/docs/builds/configure-a-build)
+
+## Real-life scenarios
+
+The cards above the map load one scenario each. A scenario can also be opened by link, for example `/demo/?scenario=office`.
+
+| Card | Link value | What it shows |
+| --- | --- | --- |
+| Shared round + e-bikes (default) | `ebikes` | One feeder van supplies the four proposed microhubs; cargo e-bikes deliver within 3 km by road. Compared with each carrier driving its own van. |
+| Office drop | `office` | Recipients who work by the Technisches Rathaus collect at reception. Opt-in rate slider, default 20% (an assumption: there is no Hamm survey yet). |
+| Hamm Hbf Paketstation | `hbf` | Station pickup (default 4%, the national Paketstation share in the BPEX KEP study 2026) and not home at the first attempt (default 7%, from the BVOH/parcelLab first-attempt rates of 92–93% for GLS, Hermes and DPD). |
+| Today: separate vans | `today` | The baseline: Amazon, Hermes, DPD and GLS each drive their own van. |
+| Your own route | `custom` | An empty map with parcel picking switched on. |
+
+All real-life cards use the same sample round in `public/data/scenarios.json`, built by `scripts/build_scenarios.py`:
+- 48 OpenStreetMap buildings within 2.6 km of a proposed microhub, weighted by floor area (footprint × estimated storeys) and at least 80 m apart, drawn with a fixed seed.
+- Carrier mix 19 Amazon, 11 Hermes, 11 DPD and 7 GLS: one split within the Bundesnetzagentur market ranges reported by Börsen-Zeitung (Amazon 15–25%; Hermes, DPD, GLS and UPS 5–15% each).
+- Each parcel has three fixed random draws, so a rate slider always flags the same recipients.
+
+The round is one sample, not a full day: ICEM counted 2,100 stops a day in Hamm-Mitte in 2018, about 2,600 with growth to 2025. The distances describe this sample only. Changing the route scenario under **Route simulator** keeps the parcels and clears the card selection.
 
 ## Use the map
 
@@ -47,6 +73,7 @@ The simulator has no fixed parcel cap. On the simplified two-way street graph, i
 
 - Road, rail, waterway, landmarks and the public pickup-point snapshot use [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the ODbL. The local snapshot reflects mapped features in the area around Hamm and is incomplete. See the [DHL finder](https://www.dhl.de/de/privatkunden/dhl-standorte-finden.html) and [Hermes finder](https://www.myhermes.de/paketshop/) for current consumer locations.
 - [Stadt Hamm district boundaries](https://hamm.opendata.ruhr/dataset/stadtbezirksgrenzen-der-stadt-hamm) use the [Data Licence Germany Attribution 2.0](https://www.govdata.de/dl-de/by-2-0). Coordinates are rounded for display.
+- `public/data/scenarios.json` and `public/hero-basemap.svg` are generated from the OpenStreetMap, microhub and district data above by the two build scripts.
 - Facilities in `public/data/facilities.json` carry their own source and, where available, a mapped location. The Hamm-Uentrop DHL site is a delivery base. The Weetfeld site is a historically reported warehouse.
 - The pinned D3 library is redistributed with its license in `public/vendor/`.
 - The interface uses locally served Inter (text) and Archivo (headings; variable weight and width, Latin subset from @fontsource-variable/archivo). Their Open Font License texts are in `public/vendor/fonts/`.

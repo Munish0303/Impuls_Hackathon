@@ -24,9 +24,34 @@
   <main>
 <header class="workspace-heading">
   <p class="eyebrow">Live route simulator</p>
-  <h1>Compare delivery routes</h1>
-  <p>Model parcel deliveries in Hamm and see how sharing a route changes distance, cost, and emissions.</p>
+  <h1>Simulate a delivery day in Hamm</h1>
+  <p>Every scenario starts from 48 delivery addresses sampled from OpenStreetMap buildings in Hamm and routed on the city's road network. Pick a real-life scenario, watch it play, and compare it with today's separate vans.</p>
 </header>
+<section class="scenario-bar" aria-labelledby="scenario-bar-heading">
+  <h2 id="scenario-bar-heading" class="sr-only">Real-life scenarios</h2>
+  <div class="scenario-cards">
+    <button type="button" class="scenario-card" data-preset="ebikes" aria-pressed="true" style="--c:#14967F">
+      <span class="scenario-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h6.5l3 7.5M9 9 7.6 6H5.5M12.5 16.5 15.5 9M14 6h2.5"/></svg></span>
+      <span class="scenario-text"><span class="scenario-tag">Base case</span><strong>Shared round + e-bikes</strong><small>Feeder van and four cargo e-bikes</small></span>
+    </button>
+    <button type="button" class="scenario-card" data-preset="office" aria-pressed="false" style="--c:#F59E0B">
+      <span class="scenario-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V4h10v17M14 9h6v12M2 21h20M7.5 8h3M7.5 12h3M7.5 16h3M17 13v.01M17 17v.01"/></svg></span>
+      <span class="scenario-text"><strong>Office drop</strong><small>Parcels to work at the Technisches Rathaus</small></span>
+    </button>
+    <button type="button" class="scenario-card" data-preset="hbf" aria-pressed="false" style="--c:#E85D4A">
+      <span class="scenario-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="13" rx="3"/><path d="M6 10h12M9 13v.01M15 13v.01M9 19l-2 2.5M15 19l2 2.5M8.5 19h7"/></svg></span>
+      <span class="scenario-text"><strong>Hamm Hbf Paketstation</strong><small>Station lockers for commuters and missed deliveries</small></span>
+    </button>
+    <button type="button" class="scenario-card" data-preset="today" aria-pressed="false" style="--c:#64748B">
+      <span class="scenario-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 7h11v9H2zM13 10.5h3.5L19 13.5V16h-6"/><circle cx="6" cy="17" r="1.8"/><circle cx="16" cy="17" r="1.8"/><path d="M21 6.5h1.5M20 9.5h2.5"/></svg></span>
+      <span class="scenario-text"><strong>Today: separate vans</strong><small>Each carrier drives its own round</small></span>
+    </button>
+    <button type="button" class="scenario-card" data-preset="custom" aria-pressed="false" style="--c:#1E293B">
+      <span class="scenario-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21.5s-6.5-5.7-6.5-11.5a6.5 6.5 0 0 1 13 0c0 5.8-6.5 11.5-6.5 11.5ZM12 7v6M9 10h6"/></svg></span>
+      <span class="scenario-text"><strong>Your own route</strong><small>Add parcels by street or on the map</small></span>
+    </button>
+  </div>
+</section>
 <section id="hamm-logistics-map" aria-label="Hamm delivery simulator">
   <div class="map-workspace">
   <div class="map-stage">
@@ -67,10 +92,67 @@
         <div><dt data-emissions-label>Tailpipe CO₂ saved</dt><dd data-impact="emissions">—</dd></div>
         <div><dt data-cost-label>Operating cost saved</dt><dd data-impact="cost">—</dd></div>
       </dl>
+      <div class="impact-bars" data-impact-bars>
+        <div class="impact-bar" data-bar="base"><span class="bar-label"></span><span class="bar-track"><span class="bar-van"></span><span class="bar-bike"></span></span><span class="bar-value"></span></div>
+        <div class="impact-bar is-next" data-bar="next"><span class="bar-label"></span><span class="bar-track"><span class="bar-van"></span><span class="bar-bike"></span></span><span class="bar-value"></span></div>
+      </div>
       <p data-savings class="sr-only" role="status"></p>
     </section>
   </div>
   <aside class="control-panel" aria-label="Simulation controls">
+    <section class="panel-section scenario-story" aria-label="About this scenario">
+      <article data-story="ebikes">
+        <p class="story-kicker">Base case</p>
+        <h2>Shared round + cargo e-bikes</h2>
+        <p>One coordinator van collects the partner carriers' parcels, unloads at four proposed microhubs, and cargo e-bikes ride the last kilometres. Addresses more than 3 km from a hub by road stay on the van. Route impact compares this with each carrier driving its own van to the same addresses. Both sides also stop at the PaketShops that feed the hubs, so the separate vans drive further here than in the Today view.</p>
+        <ul class="data-notes">
+          <li><a href="https://www.openstreetmap.org/copyright">48 addresses</a> drawn from OpenStreetMap buildings, weighted by floor area</li>
+          <li><a href="https://www.boersen-zeitung.de/unternehmen-branchen/netzagentur-amazon-zustellung-pakete">19 Amazon · 11 Hermes · 11 DPD · 7 GLS</a>, within the Bundesnetzagentur market ranges</li>
+          <li><a href="/#sources">About 2,600 stops a day</a> in Hamm-Mitte (ICEM 2018 + 24% growth). This round is one sample.</li>
+        </ul>
+      </article>
+      <article data-story="office" hidden>
+        <p class="story-kicker">Real-life scenario</p>
+        <h2>Office drop at the Technisches Rathaus</h2>
+        <p>Recipients who work by the Technisches Rathaus have private parcels delivered to reception and take them home after work. The van stops once instead of at each doorstep. Their extra driving counts as zero because they commute anyway.</p>
+        <label class="rate-control"><span>Recipients who opt in <output data-rate-out="office">20%</output></span><input type="range" min="0" max="60" step="1" value="20" data-rate="office"></label>
+        <ul class="data-notes">
+          <li>Opt-in rate is an assumption: there is no survey for Hamm yet.</li>
+          <li>Same 48 addresses and carrier mix as the base case.</li>
+        </ul>
+      </article>
+      <article data-story="hbf" hidden>
+        <p class="story-kicker">Real-life scenario</p>
+        <h2>Hamm Hbf Paketstation</h2>
+        <p>A carrier-neutral Paketstation at Willy-Brandt-Platz. Recipients who pass the station choose it. When nobody is home, the van puts the parcel in the locker on the same round instead of coming back tomorrow.</p>
+        <label class="rate-control"><span>Choose station pickup <output data-rate-out="station">4%</output></span><input type="range" min="0" max="30" step="1" value="4" data-rate="station"></label>
+        <label class="rate-control"><span>Not home at the first attempt <output data-rate-out="away">7%</output></span><input type="range" min="0" max="25" step="1" value="7" data-rate="away"></label>
+        <ul class="data-notes">
+          <li><a href="/#sources">4% of German parcels</a> already go to Paketstations (BPEX KEP study 2026)</li>
+          <li><a href="https://onlinemarktplatz.de/76233/die-fuehrenden-fuenf-paketdienstleister-in-18-deutschen-regionen-auf-den-pruefstand/">92–93% first-attempt delivery</a> for GLS, Hermes and DPD (BVOH/parcelLab study)</li>
+          <li><a href="https://de.wikipedia.org/wiki/Hamm_Hauptbahnhof">About 27,000 travellers and visitors</a> a day at Hamm Hbf (2019)</li>
+        </ul>
+      </article>
+      <article data-story="today" hidden>
+        <p class="story-kicker">Baseline</p>
+        <h2>Today: separate carrier vans</h2>
+        <p>Amazon, Hermes, DPD and GLS each drive their own van from the depot to the same 48 addresses. Route impact shows how much shorter one shared van would be.</p>
+        <ul class="data-notes">
+          <li><a href="/#sources">30 vans and 2,100 stops a day</a> served Hamm-Mitte in 2018 (ICEM)</li>
+          <li>Same 48 addresses and carrier mix as the base case.</li>
+        </ul>
+      </article>
+      <article data-story="custom" hidden>
+        <p class="story-kicker">Sandbox</p>
+        <h2>Your own route</h2>
+        <p>Start from an empty map. Add parcels by street or click the map, then switch the route scenario under Route simulator to compare.</p>
+      </article>
+      <article data-story="other" hidden>
+        <p class="story-kicker">Custom view</p>
+        <h2>Route scenario changed</h2>
+        <p>You picked a route scenario under Route simulator. Choose a card above the map to load a real-life scenario again.</p>
+      </article>
+    </section>
     <section class="panel-section parcels-panel">
       <div class="panel-title"><span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z M4 7.5l8 4.5 8-4.5 M12 12v9 M8 5.25l8 4.5"/></svg></span><h2>Parcels</h2><span class="manifest-count" data-manifest-count></span></div>
       <form data-address-form>
@@ -95,7 +177,7 @@
           <label class="form-check"><input data-office type="checkbox"> Recipient works at the modeled office and opts in</label>
           <label>School pickup radius<select data-radius><option value="400">400 m</option><option value="800" selected>800 m</option><option value="1200">1.2 km</option><option value="1600">1.6 km</option></select></label>
           <label class="form-check"><input id="carrier-layer" type="checkbox"> Show parcel shops and lockers</label>
-          <div class="viz-row"><button type="button" data-undo>Undo</button><button type="button" data-clear>Clear parcels</button><button type="button" data-demo>Reset example</button></div>
+          <div class="viz-row"><button type="button" data-undo>Undo</button><button type="button" data-clear>Clear parcels</button><button type="button" data-demo>Reset scenario</button></div>
         </div>
       </details>
       <details class="parcel-manifest">

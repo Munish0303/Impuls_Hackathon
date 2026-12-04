@@ -71,9 +71,9 @@ html { scroll-behavior: smooth; }
     radial-gradient(420px 300px at 55% 0%, #F59E0B1f, transparent 70%),
     linear-gradient(#fff, var(--background));
 }
-.hero-grid { display: grid; grid-template-columns: 1fr 1.12fr; gap: clamp(32px, 5vw, 64px); align-items: center; }
+.hero-grid { display: grid; grid-template-columns: 1fr 1.16fr; gap: clamp(32px, 5vw, 64px); align-items: center; }
 .hero-copy { display: grid; gap: 22px; }
-.hero h1 { font-size: clamp(2.5rem, 5.3vw, 4.3rem); font-weight: 900; font-stretch: 120%; letter-spacing: -.03em; line-height: 1; }
+.hero h1 { font-size: clamp(2.5rem, 4.7vw, 4.1rem); font-weight: 900; font-stretch: 120%; letter-spacing: -.03em; line-height: 1; }
 .hl { position: relative; display: inline-block; white-space: nowrap; }
 .hl::after {
   content: "";
@@ -124,10 +124,56 @@ html { scroll-behavior: smooth; }
   white-space: nowrap;
   animation: float 5s ease-in-out infinite;
 }
-.chip-a { top: -16px; left: 8%; }
+.chip-a { top: -16px; right: 7%; }
 .chip-b { bottom: -18px; right: 6%; animation-delay: -2.5s; }
 .chip-dot { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
 @keyframes float { 50% { transform: translateY(-7px); } }
+a.float-chip { color: var(--navy); text-decoration: none; transition: box-shadow .2s, border-color .2s; }
+a.float-chip:hover { border-color: var(--mint); box-shadow: 0 12px 28px #14967F33; }
+
+/* ---------- Hero map: the same 48 addresses today and with Hamm Loop ---------- */
+.map-card { display: grid; gap: 8px; }
+.map-toggle { display: inline-flex; justify-self: start; gap: 4px; padding: 4px; border-radius: 999px; background: var(--muted); }
+.map-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: .42rem .85rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: .8125rem;
+  font-weight: 700;
+}
+.map-toggle button[aria-pressed=true] { background: #fff; color: var(--navy); box-shadow: var(--shadow-sm); }
+.map-toggle .dots { display: inline-flex; }
+.map-toggle .dots i { width: 9px; height: 9px; margin-left: -3px; border: 1.5px solid #fff; border-radius: 50%; background: var(--c); }
+.map-toggle .dots i:first-child { margin-left: 0; }
+.hero-map { background: #EEF2F7; }
+.hero-map .map-layer { transition: opacity .6s ease; }
+.map-card[data-view=loop] .layer-today, .map-card[data-view=today] .layer-loop { opacity: 0; }
+.hero-map .map-route { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .92; }
+.hero-map .map-route.feeder { stroke: #1E293B; stroke-width: 3.4; }
+.hero-map .map-route.bike { stroke: #14967F; stroke-width: 2.8; }
+.js .hero-map .map-route { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.js .hero-map .is-drawn .map-route { animation: draw 2.4s cubic-bezier(.5,.1,.2,1) var(--d, 0s) forwards; }
+.hero-map .mover { stroke: #fff; stroke-width: 1.6; }
+.hero-map .mover.van { fill: #1E293B; }
+.hero-map .mover.bike { fill: #14967F; }
+.hero-map .map-stops circle { fill: #fff; stroke: #1E293B; stroke-width: 1.3; }
+.hero-map .depot circle { fill: #1E293B; stroke: #fff; stroke-width: 2; }
+.hero-map .depot text { fill: #fff; font: 800 11px var(--display-font); text-anchor: middle; }
+.hero-map .hub circle { fill: #fff; stroke: #14967F; stroke-width: 3; }
+.hero-map .station rect { fill: #F59E0B; stroke: #fff; stroke-width: 2; }
+.hero-map .map-label text { fill: #1E293B; font: 700 11px Inter, system-ui, sans-serif; paint-order: stroke; stroke: #F8FAFC; stroke-width: 3.5px; stroke-linejoin: round; }
+.hero-map .map-district text { fill: #94A3B8; font: 700 10px var(--display-font); font-stretch: 120%; letter-spacing: .14em; text-transform: uppercase; }
+.map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 2px 6px 18px; color: var(--muted-foreground); font-size: .78rem; }
+.map-legend > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 0; }
+.swatch { display: inline-block; width: 14px; height: 3px; margin: 0 5px 0 8px; border-radius: 2px; background: var(--c); }
+.map-legend > span > .swatch:first-child { margin-left: 0; }
+.swatch.dot { width: 8px; height: 8px; border: 1.5px solid var(--navy); border-radius: 50%; background: #fff; }
+.map-card[data-view=loop] .legend-today, .map-card[data-view=today] .legend-loop { display: none; }
 
 .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: clamp(44px, 6vw, 64px); }
 .hero-stat {
@@ -179,6 +225,45 @@ html { scroll-behavior: smooth; }
 .steps li:nth-child(2) .step-num { background: var(--coral); color: #fff; }
 .steps li:nth-child(3) .step-num { background: var(--mint); color: #fff; }
 .steps li:nth-child(4) .step-num { background: #fff; }
+
+/* Real-life scenarios */
+.scenario-links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.scenario-links a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 26px 22px 22px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  color: var(--navy);
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s, border-color .25s, opacity .7s ease var(--delay, 0ms);
+}
+.scenario-links a::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--c); }
+.scenario-links a:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: color-mix(in srgb, var(--c) 45%, var(--line)); }
+.scenario-links h3 { font-size: 1.15rem; }
+.scenario-links p { color: var(--muted-foreground); font-size: .9375rem; }
+.scenario-links .scenario-tag {
+  position: absolute;
+  top: 26px;
+  right: 22px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #14967F1f;
+  color: var(--mint-ink);
+  font-size: .6875rem;
+  font-weight: 750;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.scenario-data { margin-top: auto; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--navy); font-size: .8125rem; font-weight: 650; }
+.scenario-go { color: var(--navy); font-weight: 750; font-size: .9375rem; text-decoration: underline; text-decoration-color: var(--c); text-decoration-thickness: 2px; text-underline-offset: .25em; }
+.scenario-go span { display: inline-block; color: color-mix(in srgb, var(--c) 80%, #1E293B); transition: transform .2s; }
+.scenario-links a:hover .scenario-go span { transform: translateX(4px); }
 
 /* Money */
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
@@ -324,16 +409,18 @@ html { scroll-behavior: smooth; }
   .hero-visual { max-width: 640px; }
   .facts, .steps, .keep { grid-template-columns: repeat(2, 1fr); }
   .steps li:nth-child(2)::after { display: none; }
-  .services, .env-grid { grid-template-columns: repeat(2, 1fr); }
+  .services, .env-grid, .scenario-links { grid-template-columns: repeat(2, 1fr); }
   .extras { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   .hero h1 { font-size: 2.35rem; }
-  .hero-stats, .facts, .steps, .keep, .services, .env-grid, .quad, .calc-results { grid-template-columns: 1fr; }
+  .hero-stats, .facts, .steps, .keep, .services, .env-grid, .quad, .calc-results, .scenario-links { grid-template-columns: 1fr; }
   .steps li::after { display: none; }
-  .chip-a { left: 4%; top: -14px; }
+  .chip-a { right: 4%; top: -14px; }
   .chip-b { right: 4%; bottom: -16px; }
   .float-chip { font-size: .75rem; padding: 7px 11px; }
+  .map-toggle button { padding: .38rem .65rem; font-size: .75rem; white-space: nowrap; }
+  .map-toggle .dots { display: none; }
   .calc-row { grid-template-columns: 1fr 1fr; }
   .cta-inner { flex-direction: column; align-items: flex-start; }
   .cta-lines { width: 100%; opacity: .16; }
@@ -347,5 +434,6 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; translate: none; }
-  .parcels { display: none; }
+  .parcels, .hero-map .mover { display: none; }
+  .js .hero-map .map-route { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
 }
