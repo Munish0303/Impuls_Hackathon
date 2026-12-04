@@ -1,0 +1,30 @@
+[
+  {
+    "id": "mitte",
+    "name": "Hamm Hbf / Willy-Brandt-Platz",
+    "shortName": "Hamm Hbf",
+    "position": [7.80954, 51.67847],
+    "rationale": "Test a small service unit near the station for the dense city-center round. The existing Radstation indicates local cargo-bike infrastructure.",
+    "source": "https://www.hamm.de/radstation-hamm",
+    "shop": {
+      "name": "DHL Paketshop 663 · Hamm Kiosk",
+      "address": "Bahnhofstraße 1c",
+      "position": [7.81278, 51.67954],
+      "source": "https://www.dhl.de/de/privatkunden/dhl-standorte-finden.html?isFeedbackDeeplink=true&objectid=4291776&template=locationdetail"
+    }
+  },
+  {
+    "id": "heessen",
+    "name": "Heessener Markt",
+    "shortName": "Heessen",
+    "position": [7.83472, 51.70474],
+    "rationale": "Test a north-side base near the district market. A local round can start north of the Lippe and canal after one consolidated feeder handoff.",
+    "source": "https://www.hamm.de/tourismus/einkaufen/wochenmaerkte",
+    "shop": {
+      "name": "Hermes PaketShop · Maler Fachmarkt",
+      "address": "Amtsstraße 72",
+      "position": [7.83512, 51.70245],
+      "source": "https://paketshop.myhermes.de/int/hpsf.html?shopid=683000"
+    }
+  }
+]

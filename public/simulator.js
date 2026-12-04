@@ -1,5 +1,6 @@
 import {indexBuildings,paintBuildings} from './buildings.js';
 import {createTracking,roadDistance} from './vehicles.js';
+import {planMicrohubs,microhubImpact} from './microhubs.js';
 
 const {geoMercator} = window.d3;
   async function loadJSON(path) {
@@ -24,6 +25,7 @@ const {geoMercator} = window.d3;
   }
   const geometry = await loadJSON('/data/geometry.json');
   const districtGeometry = await loadJSON('/data/districts.json');
+  const microhubSites = await loadJSON('/data/microhubs.json');
   const view3d = root.querySelector('[data-3d]');
   let buildingIndex, pitched = true, previousView;
   const aerialToggle=root.querySelector('[data-aerial]');
@@ -141,7 +143,8 @@ const {geoMercator} = window.d3;
   }
   const simulator = (() => {
     const form = Object.fromEntries(['mode','eligible','station','scenario','radius','undo','demo','results','stops',
-      'parcel-carrier','efficiency','cost','fee','comparison','savings','manifest','manifest-count','return-pickup']
+      'parcel-carrier','efficiency','cost','fee','comparison','savings','manifest','manifest-count','return-pickup',
+      'hub-choice','hub-options','hub-summary','hub-sites','hub-costs','bike-rate','handling','hub-fee']
       .map(name => [name, root.querySelector('[data-' + name + ']')]));
     const brands=['Amazon','Hermes'];
     const key = point => point.join(',');
@@ -296,11 +299,14 @@ const {geoMercator} = window.d3;
       if (ids.length===1) return {meters:0,order:[ids[0]],lines:[]};
       const leg=(from,to)=>trees.get(from).cost[to];
       const order=ids.length<=11 ? exactOrder(ids,trees) : approximateOrder(ids,leg,seed);
+      return routeFromOrder(order,trees);
+    }
+    function routeFromOrder(order,trees) {
       const lines=[];
       let meters=0;
       for (let i=1;i<order.length;i++) {
         const from=order[i-1], to=order[i], line=[];
-        meters+=leg(from,to);
+        meters+=trees.get(from).cost[to];
         const previous=trees.get(from).previous;
         for (let node=to;node!==-1;node=previous[node]) {
           line.push(nodes[node].point);
@@ -311,6 +317,29 @@ const {geoMercator} = window.d3;
       return {meters,order,lines};
     }
     const station=snap([7.80954,51.67847]);
+    const hubs=microhubSites.map(site=>({...site,node:snap(site.position),shopNode:snap(site.shop.position)}));
+    for (const site of hubs) {
+      const card=document.createElement('article');
+      const title=document.createElement('button');
+      title.type='button';
+      title.textContent=site.name;
+      title.addEventListener('click',()=>{
+        tracking.stopFollowing();
+        center=[...site.position];
+        zoom=12;
+        draw();
+      });
+      const note=document.createElement('p');
+      note.textContent=site.rationale;
+      const shop=document.createElement('a');
+      shop.href=site.shop.source;
+      shop.textContent=site.shop.name+' · '+site.shop.address;
+      const evidence=document.createElement('a');
+      evidence.href=site.source;
+      evidence.textContent='Site evidence';
+      card.append(title,note,shop,evidence);
+      form['hub-sites'].append(card);
+    }
     const example = () => ({
       depot:snap([7.7720,51.6833]),school:snap([7.8349,51.7047]),
       parcels:[[7.8390,51.7060],[7.8370,51.7029],[7.8315,51.7026],
@@ -318,11 +347,15 @@ const {geoMercator} = window.d3;
         .map((point,i) => ({id:snap(point),eligible:i!==2,station:i===4 || i===5,carrier:brands[i%2]}))
         .filter(parcel=>parcel.id>=0)
     });
-    let state=example(), history=[], scenario, comparison;
+    let state=example(), history=[], scenario, comparison, pilotPlan, pilotVehicles=[];
     const cache=new Map();
     function recalculate() {
       const {depot,school,parcels}=state;
+      const view=form.scenario.value;
+      const useHubs=view==='microhubs';
       const all=new Set([depot,school,station,...parcels.map(parcel=>parcel.id)]);
+      const selectedHubs=hubs.filter(hub=>form['hub-choice'].value==='all'||form['hub-choice'].value===hub.id);
+      if (useHubs) for (const hub of selectedHubs) {all.add(hub.node);all.add(hub.shopNode);}
       for (const id of cache.keys()) if (!all.has(id)) cache.delete(id);
       for (const id of all) if (!cache.has(id)) cache.set(id,shortest(id));
       const radius=Number(form.radius.value);
@@ -347,8 +380,20 @@ const {geoMercator} = window.d3;
       });
       const doorstep=alternatives[0];
       comparison={ownRoutes,shared:doorstep.route,hasParcels:parcels.length>0};
-      const view=form.scenario.value;
       scenario=alternatives.find(option=>option.value===view) || doorstep;
+      pilotPlan=useHubs?planMicrohubs({parcels,hubs:selectedHubs,depot,brands,trees:cache,roundTrip:buildTour,routeFromOrder}):null;
+      pilotVehicles=pilotPlan?[
+        {id:'feeder',name:'PaketShop feeder van',color:'#f9c578',route:pilotPlan.feeder.route,stops:pilotPlan.feeder.stops},
+        ...pilotPlan.bikes.map(({hub,route,stops,delay},i)=>({
+          id:hub.id,name:hub.shortName+' cargo e-bike',color:i?'#93afff':'#65efce',route,stops,delay,bike:true
+        }))
+      ]:[];
+      form['hub-options'].hidden=!useHubs;
+      form['hub-costs'].hidden=!useHubs;
+      if (pilotPlan) {
+        form['hub-summary'].textContent=pilotPlan.bikeParcels+' by e-bike · '+pilotPlan.overflow+
+          ' by van outside the 3 km catchment. Shop handovers assume carrier and customer consent.';
+      }
       const returnCounts=(destinations,carrier)=>{
         const counts=new Map();
         parcels.forEach((parcel,i)=>{
@@ -363,14 +408,16 @@ const {geoMercator} = window.d3;
       const vehicle=(id,name,color,route,returns)=>({
         id,name,color,route,returns:route.order.slice(1,-1).map(stop=>returns.get(stop) || 0)
       });
-      tracking.setRoutes(view==='independent'
+      tracking.setRoutes(useHubs?pilotVehicles:view==='independent'
         ? ownRoutes.map(({brand,route},i)=>vehicle(brand,brand+' van',i?'#c986ff':'#ffb96a',route,carrierReturns.get(brand)))
         : [vehicle(view,view==='shared'?'Coordinator van':'Delivery van','#46ead5',scenario.route,sharedReturns)]);
       root.querySelector('[data-route-legend]').hidden=view!=='independent';
       const km=value=>(value/1000).toFixed(1)+' km';
       const totalReturns=parcels.filter(parcel=>parcel.returnPickup).length;
       const returnLabel=count=>count?' + '+count+(count===1?' return':' returns'):'';
-      form.results.textContent=parcels.length+' parcels'+returnLabel(totalReturns)+' · '+alternatives.map(option=>
+      form.results.textContent=pilotPlan?parcels.length+' parcels'+returnLabel(totalReturns)+' · '+
+        km(pilotPlan.feeder.route.meters)+' feeder van · '+km(pilotPlan.bikes.reduce((sum,bike)=>sum+bike.route.meters,0))+' cargo e-bikes':
+        parcels.length+' parcels'+returnLabel(totalReturns)+' · '+alternatives.map(option=>
         option.label+' '+km(option.route.meters)+' / '+option.count+' stops').join(' · ');
       const stopName=id=>{
         const numbers=scenario.destinations.flatMap((stop,i)=>stop===id?[i+1]:[]);
@@ -380,7 +427,9 @@ const {geoMercator} = window.d3;
         if(id===station && numbers.some(number=>scenario.assignments[number-1]==='station')) labels.push('Hamm Hbf');
         return (labels.length?labels.join(' / ')+' · parcels ':numbers.length===1?'Parcel ':'Parcels ')+numbers.join(', ')+returnLabel(sharedReturns.get(id));
       };
-      form.stops.textContent=view==='independent'
+      form.stops.textContent=pilotPlan?(
+        pilotPlan.feeder.stops.length?'Depot → '+pilotPlan.feeder.stops.map(stop=>stop.label).join(' → ')+' → Depot':'No collection route.'
+      ):view==='independent'
         ? ownRoutes.map(({brand,route})=>brand+' '+route.order.map(id=>{
           const numbers=parcels.flatMap((parcel,i)=>parcel.carrier===brand && parcel.id===id?[i+1]:[]);
           const returns=returnLabel(carrierReturns.get(brand).get(id));
@@ -431,16 +480,22 @@ const {geoMercator} = window.d3;
       const usage=assumption(form.efficiency)/100;
       const cost=assumption(form.cost);
       const fee=comparison.hasParcels?assumption(form.fee):0;
+      const hubRows=pilotPlan?microhubImpact(pilotPlan,{
+        fuel:usage,cost,fee,bikeRate:assumption(form['bike-rate']),handling:assumption(form.handling),hubFee:assumption(form['hub-fee'])
+      }):null;
       const separate=comparison.ownRoutes.reduce((sum,{route})=>sum+route.meters/1000,0);
       const shared=comparison.shared.meters/1000;
       const rows=[
         ...comparison.ownRoutes.map(({brand,route})=>[brand+' alone',route.meters/1000,0]),
         ['Separate total',separate,0],['Third-party shared route',shared,fee]
       ];
-      form.comparison.replaceChildren(...rows.map(([name,km,charge])=>{
+      const table=hubRows?hubRows.map(row=>[row.name,row.van.toFixed(2)+' van / '+row.bike.toFixed(2)+' bike',
+        row.fuel.toFixed(2)+' L','€'+row.euros.toFixed(2),row.emissions.toFixed(2)+' kg']):
+        rows.map(([name,km,charge])=>[name,km.toFixed(2)+' km',(km*usage).toFixed(2)+' L',
+          '€'+(km*cost+charge).toFixed(2),(km*usage*2.68).toFixed(2)+' kg']);
+      form.comparison.replaceChildren(...table.map(values=>{
         const row=document.createElement('tr');
-        for(const [index,value] of [name,km.toFixed(2)+' km',(km*usage).toFixed(2)+' L',
-          '€'+(km*cost+charge).toFixed(2),(km*usage*2.68).toFixed(2)+' kg'].entries()){
+        for(const [index,value] of values.entries()){
           const cell=document.createElement(index===0?'th':'td');
           if(index===0) cell.scope='row';
           cell.textContent=value;
@@ -448,12 +503,18 @@ const {geoMercator} = window.d3;
         }
         return row;
       }));
-      const saved=separate-shared;
-      const euros=saved*cost-fee;
+      const saved=hubRows?hubRows[0].van-hubRows[1].van:separate-shared;
+      const euros=hubRows?hubRows[0].euros-hubRows[1].euros:saved*cost-fee;
+      const fuelSaved=saved*usage;
+      const emissions=hubRows?hubRows[0].emissions-hubRows[1].emissions:saved*usage*2.68;
+      root.querySelector('[data-comparison-caption]').textContent=hubRows?'Same PaketShops and customers in both scenarios':'Shared route vs. separate vans';
+      root.querySelector('[data-distance-label]').textContent=hubRows?(saved<0?'Additional van distance':'Van distance saved'):'Distance saved';
+      root.querySelector('[data-fuel-label]').textContent=fuelSaved<0?'Additional diesel':'Diesel saved';
+      root.querySelector('[data-emissions-label]').textContent=hubRows?(emissions<0?'Additional operating CO₂':'Operating CO₂ saved'):'Tailpipe CO₂ saved';
       const impact={
-        distance:Math.max(0,saved).toFixed(2)+' km',
-        fuel:Math.max(0,saved*usage).toFixed(2)+' L',
-        emissions:Math.max(0,saved*usage*2.68).toFixed(2)+' kg',
+        distance:Math.abs(saved).toFixed(2)+' km',
+        fuel:Math.abs(fuelSaved).toFixed(2)+' L',
+        emissions:Math.abs(emissions).toFixed(2)+' kg',
         cost:'€'+Math.abs(euros).toFixed(2)
       };
       for (const [name,value] of Object.entries(impact)) {
@@ -462,7 +523,8 @@ const {geoMercator} = window.d3;
       const costLabel=root.querySelector('[data-cost-label]');
       costLabel.textContent=euros<0?'Additional operating cost':'Operating cost saved';
       costLabel.parentElement.classList.toggle('cost-increase',euros<0);
-      form.savings.textContent=comparison.hasParcels?
+      form.savings.textContent=hubRows?hubRows.map(row=>row.name+': '+row.van.toFixed(2)+' van km, '+
+        row.bike.toFixed(2)+' bike km, €'+row.euros.toFixed(2)+' and '+row.emissions.toFixed(2)+' kg CO₂').join('. '):comparison.hasParcels?
         'Shared route: '+Math.max(0,saved).toFixed(2)+' fewer km · '+Math.max(0,saved*usage).toFixed(2)+
         ' L less fuel · '+Math.max(0,saved*usage*2.68).toFixed(2)+' kg less tailpipe CO₂ · €'+
         Math.abs(euros).toFixed(2)+(euros<0?' higher':' lower')+' estimated operating cost.':
@@ -472,7 +534,7 @@ const {geoMercator} = window.d3;
       if (!scenario) return;
       context.lineWidth=3.5;
       context.lineJoin='round';
-      const paints=form.scenario.value==='independent'
+      const paints=pilotPlan?pilotVehicles.map(vehicle=>[vehicle.route,vehicle.color,vehicle.bike?[]:[5,5]]):form.scenario.value==='independent'
         ? comparison.ownRoutes.map(({route},i)=>[route,i?'#c986ff':'#ffb96a',i?[6,6]:[]])
         : [[scenario.route,color('--viz-series-1','--blue'),[]]];
       for (const [route,stroke,dash] of paints) {
@@ -506,6 +568,24 @@ const {geoMercator} = window.d3;
         context.fillText(label,x,y+4);
       }
       context.textAlign='start';
+      if (pilotPlan) {
+        for (const hub of hubs) {
+          if (form['hub-choice'].value!=='all' && form['hub-choice'].value!==hub.id) continue;
+          for (const [location,label,tint] of [[hub.position,hub.shortName+' microhub','#81ebcd'],[hub.shop.position,hub.shop.address,'#ffcc7b']]) {
+            const [x,y]=project(location);
+            context.fillStyle='#182a2c';
+            context.fillRect(x-6,y-6,12,12);
+            context.strokeStyle=tint;
+            context.lineWidth=2;
+            context.strokeRect(x-6,y-6,12,12);
+            context.strokeStyle='#142325';
+            context.lineWidth=4;
+            context.strokeText(label,x+10,y-9);
+            context.fillStyle=tint;
+            context.fillText(label,x+10,y-9);
+          }
+        }
+      }
     }
     form.undo.addEventListener('click',()=>{if(history.length){state=history.pop();detail.textContent='Last change undone.';recalculate();}});
     form.demo.addEventListener('click',()=>{state=example();history=[];detail.textContent='Example reset.';recalculate();});
@@ -514,6 +594,7 @@ const {geoMercator} = window.d3;
     });
     form.scenario.addEventListener('change',recalculate);
     form.radius.addEventListener('change',recalculate);
+    form['hub-choice'].addEventListener('change',recalculate);
     form.manifest.addEventListener('change',event=>{
       const index=Number(event.target.dataset.returnIndex);
       if (!Number.isInteger(index) || !state.parcels[index]) return;
@@ -523,7 +604,7 @@ const {geoMercator} = window.d3;
       recalculate();
       form.manifest.querySelector('[data-return-index="'+index+'"]').focus();
     });
-    for (const field of [form.efficiency,form.cost,form.fee]) field.addEventListener('input',updateComparison);
+    for (const field of [form.efficiency,form.cost,form.fee,form['bike-rate'],form.handling,form['hub-fee']]) field.addEventListener('input',updateComparison);
     return {click,place,paint,recalculate};
   })();
 

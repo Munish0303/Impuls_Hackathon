@@ -22,6 +22,9 @@ On Windows with Edge and Python Playwright installed, run `python scripts/check_
 
 ## Use the map
 
+- Select **PaketShops → microhubs → cargo e-bikes** to compare independent vans with a shared feeder van and bike rounds, using the same PaketShops and recipients. Choose Hamm Hbf, Heessen, or both. Bikes wait for the feeder and carry up to 12 modeled parcels per round. Destinations beyond the 3 km road-distance catchment stay on the van. See the [Hamm microhub research note](docs/microhub-research.md) for site evidence and authorization requirements.
+- The microhub comparison includes modeled van and bike travel, grid electricity, handling, a per-hub fee, and the optional coordination fee. Routes use the existing two-way road graph as a bike-distance proxy. Returns collected by bike end at the hub. Upstream parcel transport and onward return transportation are outside this comparison.
+
 - Choose Amazon or Hermes and add parcels by street name or map click. Street search uses a representative point on the mapped street. The school and station eligibility controls apply to the next parcel. Move the depot or school site using the map action menu.
 - Select **Collect a return** when creating a parcel, or edit the return checkbox in the parcel list. The van collects one return at the same handoff and carries it back to the depot. A return adds 15 simulated seconds of handling and shares the original delivery stop and driving distance. In pickup scenarios, the return is handed over at the assigned school or station.
 - Select **3D buildings** for a tilted view centered on Hamm Hbf at city zoom. Pan and zoom to inspect real OpenStreetMap building footprints. Heights come from mapped height or floor counts where available, with an 8 m fallback.

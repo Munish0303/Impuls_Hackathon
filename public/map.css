@@ -45,6 +45,11 @@
 .parcel-list {margin:0;padding:0;list-style:none;display:grid;gap:5px;font-size:.8rem}
 .parcel-list li {display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1e2c32;border-radius:6px;padding:.4rem .55rem}
 .parcel-list label {flex:none;cursor:pointer;color:#a9c5c6}
+.pilot-sites {display:grid;gap:7px}
+.pilot-sites article {display:grid;gap:5px;border:1px solid #3b5055;border-radius:8px;background:#1e2c32;padding:8px 10px;font-size:.8rem}
+.pilot-sites button {justify-self:start;max-width:100%;white-space:normal;text-align:left;background:none;border:0;padding:0;color:#a6f1e0;font-weight:650}
+.pilot-sites p {color:var(--muted-foreground)}
+.pilot-sites a {overflow-wrap:anywhere}
 [data-map-status] {font-size:.8rem;color:var(--muted-foreground)}
 [data-map-status]:empty {display:none}
 .playback {display:grid;grid-template-columns:1fr 1fr auto;gap:6px}

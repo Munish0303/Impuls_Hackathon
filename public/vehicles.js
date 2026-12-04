@@ -3,33 +3,41 @@ const stopSeconds = 20;
 const returnSeconds = 15;
 const km = meters => (meters/1000).toFixed(1)+' km';
 
-function itinerary(route, returns, distance) {
+function itinerary(route, returns, distance, {stops=[],delay=0,bike=false}) {
   const stages=[];
   let time=0, meters=0;
+  const speed=bike?18_000/3600:pace;
+  if (delay && route.lines[0]?.length) {
+    const point=route.lines[0][0];
+    time=delay;
+    stages.push({time,meters,from:point,to:point,label:'Waiting for the feeder van'});
+  }
   for (const [leg,line] of route.lines.entries()) {
     for (let i=1;i<line.length;i++) {
       const from=line[i-1], to=line[i], length=distance(from,to);
       if (!length) continue;
-      time+=length/pace;
+      time+=length/speed;
       meters+=length;
       stages.push({time,meters,from,to,leg,moving:true});
     }
     if (leg<route.lines.length-1) {
-      time+=stopSeconds;
+      const stop=stops[leg];
+      time+=stop?.seconds ?? stopSeconds;
       const to=line.at(-1);
-      stages.push({time,meters,from:to,to,leg,moving:false});
-      if (returns[leg]) {
-        time+=returnSeconds*returns[leg];
-        stages.push({time,meters,from:to,to,leg,moving:false,returns:returns[leg]});
+      stages.push({time,meters,from:to,to,leg,moving:false,label:stop?.label});
+      const collected=stop?.returns ?? returns[leg];
+      if (collected) {
+        time+=returnSeconds*collected;
+        stages.push({time,meters,from:to,to,leg,moving:false,returns:collected});
       }
     }
   }
-  return {stages,time,meters};
+  return {stages,time,meters,bike};
 }
 
 function sample(trip, elapsed) {
   if (!trip.stages.length) return null;
-  if (elapsed>=trip.time) return {point:trip.stages.at(-1).to,meters:trip.meters,status:'Back at depot'};
+  if (elapsed>=trip.time) return {point:trip.stages.at(-1).to,meters:trip.meters,status:trip.bike?'Back at microhub':'Back at depot'};
   let low=0,high=trip.stages.length-1;
   while (low<high) {
     const mid=(low+high)>>1;
@@ -43,8 +51,8 @@ function sample(trip, elapsed) {
   return {
     point:stage.from.map((value,i)=>value+(stage.to[i]-value)*fraction),
     meters:startMeters+(stage.meters-startMeters)*fraction,
-    status:stage.moving?(stage.leg===trip.returnLeg?'Returning to depot':'To stop '+(stage.leg+1)):
-      stage.returns?'Collecting '+stage.returns+(stage.returns===1?' return':' returns'):'Delivering at stop '+(stage.leg+1),
+    status:stage.moving?(stage.leg===trip.returnLeg?(trip.bike?'Returning to microhub':'Returning to depot'):'To stop '+(stage.leg+1)):
+      stage.label || (stage.returns?'Collecting '+stage.returns+(stage.returns===1?' return':' returns'):'Delivering at stop '+(stage.leg+1)),
   };
 }
 
@@ -114,15 +122,16 @@ export function createTracking(root, focus, distance) {
     stopFollowing:()=>setFollow(''),
     project(project,width,height) {projection=project;mapSize=[width,height];paint();},
     setRoutes(routes) {
-      const key=JSON.stringify(routes.map(({id,route,returns})=>[id,route.order,returns]));
+      const key=JSON.stringify(routes.map(({id,route,returns,stops,delay})=>
+        [id,route.order,returns,stops?.map(({label,seconds,returns})=>[label,seconds,returns]),delay]));
       if (key===routeKey) return;
       routeKey=key;
       elapsed=0;
       follow.replaceChildren(new Option('Follow a vehicle…',''));
       layer.replaceChildren();
       list.replaceChildren();
-      vehicles=routes.flatMap(({id,name,color,route,returns})=>{
-        const trip=itinerary(route,returns,distance);
+      vehicles=routes.flatMap(({id,name,color,route,returns=[],stops,delay,bike})=>{
+        const trip=itinerary(route,returns,distance,{stops,delay,bike});
         if (!trip.time) return [];
         trip.returnLeg=route.lines.length-1;
         const marker=document.createElement('button');
@@ -131,7 +140,9 @@ export function createTracking(root, focus, distance) {
         marker.style.setProperty('--vehicle-color',color);
         marker.setAttribute('aria-label','Follow '+name);
         marker.setAttribute('aria-pressed','false');
-        marker.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v10H3z M15 10h3.5l2.5 3v3h-6z"/><circle cx="7" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/></svg>';
+        marker.innerHTML=bike
+          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="17" r="3.5"/><circle cx="19" cy="17" r="3.5"/><path d="m5 17 4-8 4 8H5m8 0 3-9h3m-10 1h3"/></svg>'
+          : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v10H3z M15 10h3.5l2.5 3v3h-6z"/><circle cx="7" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/></svg>';
         marker.addEventListener('click',()=>setFollow(follow.value===id?'':id));
         layer.append(marker);
         const row=document.createElement('div');

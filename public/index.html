@@ -51,6 +51,7 @@
       <div class="panel-title"><span class="panel-icon" aria-hidden="true">⌁</span><h2>Vehicle tracking</h2></div>
       <label for="scenario">Route scenario<select id="scenario" aria-label="Route to display" data-scenario>
         <option value="shared">Shared coordinator</option><option value="independent">Amazon + Hermes separately</option>
+        <option value="microhubs">PaketShops → microhubs → cargo e-bikes</option>
         <option value="combined">School + Hamm Hbf</option><option value="station">Hamm Hbf only</option>
         <option value="school">School pickup</option><option value="door">Doorstep delivery</option>
       </select></label>
@@ -63,6 +64,12 @@
       <select id="vehicle-follow" data-follow><option value="">Follow a vehicle…</option></select>
       <div data-fleet class="fleet"></div>
       <p data-route-legend class="text-small" hidden><span class="amazon-key">Amazon · solid</span> <span class="hermes-key">Hermes · dashed</span></p>
+      <div class="field-stack" data-hub-options hidden>
+        <label>Candidate microhubs<select data-hub-choice><option value="all">Hamm Hbf + Heessen</option><option value="mitte">Hamm Hbf only</option><option value="heessen">Heessen only</option></select></label>
+        <p data-hub-summary class="text-small" role="status"></p>
+        <div data-hub-sites class="pilot-sites"></div>
+        <p class="text-small text-muted">Amber dashed line: feeder van. Solid lines: cargo e-bikes. These are candidate sites.</p>
+      </div>
     </section>
     <section class="panel-section">
       <div class="panel-title"><span class="panel-icon" aria-hidden="true">◇</span><h2>Parcels</h2><span class="manifest-count" data-manifest-count></span></div>
@@ -89,11 +96,11 @@
     </section>
     <section class="panel-section" aria-labelledby="comparison-heading">
       <div class="panel-title"><span class="panel-icon" aria-hidden="true">↘</span><h2 id="comparison-heading">Route comparison</h2></div>
-      <p class="comparison-caption">Shared route vs. separate vans</p>
+      <p class="comparison-caption" data-comparison-caption>Shared route vs. separate vans</p>
       <dl class="impact-summary">
-        <div><dt>Distance saved</dt><dd data-impact="distance">—</dd></div>
-        <div><dt>Diesel saved</dt><dd data-impact="fuel">—</dd></div>
-        <div><dt>Tailpipe CO₂ saved</dt><dd data-impact="emissions">—</dd></div>
+        <div><dt data-distance-label>Distance saved</dt><dd data-impact="distance">—</dd></div>
+        <div><dt data-fuel-label>Diesel saved</dt><dd data-impact="fuel">—</dd></div>
+        <div><dt data-emissions-label>Tailpipe CO₂ saved</dt><dd data-impact="emissions">—</dd></div>
         <div><dt data-cost-label>Operating cost saved</dt><dd data-impact="cost">—</dd></div>
       </dl>
       <p data-savings class="sr-only" role="status"></p>
@@ -106,7 +113,13 @@
           <label>Fuel use (L/100 km)<input data-efficiency type="number" value="9" min="0" max="99" step="0.1"></label>
           <label>Vehicle cost (€/km, incl. fuel)<input data-cost type="number" value="0.65" min="0" max="20" step="0.01"></label>
           <label>Coordination fee (€ per route)<input data-fee type="number" value="0" min="0" max="999" step="0.1"></label>
-          <p class="text-small text-muted">Same modeled depot and van settings. CO₂ assumes 2.68 kg/L. Street placement uses representative points. Roads are simplified as two-way and building heights are estimated where missing.</p>
+          <div class="field-stack" data-hub-costs hidden>
+            <label>Cargo e-bike cost (€/km)<input data-bike-rate type="number" value="0.25" min="0" max="30" step="0.01"></label>
+            <label>Handling (€ per bike parcel)<input data-handling type="number" value="0.20" min="0" max="20" step="0.01"></label>
+            <label>Hub overhead (€ per active hub per run)<input data-hub-fee type="number" value="1.50" min="0" max="100" step="0.01"></label>
+            <p class="text-small text-muted">Example rates, not quotes. 3 km road-distance bike catchment and 12 parcels per round. Bike distance uses the road graph as a proxy. Electricity assumes 0.02 kWh/km and 0.344 kg CO₂/kWh. Bike returns go to the hub for onward handoff, outside this run.</p>
+          </div>
+          <p class="text-small text-muted">Same modeled depot and van settings. Diesel uses 2.68 kg CO₂/L. Street placement uses representative points. Roads are simplified as two-way and building heights are estimated where missing.</p>
         </div>
       </details>
     </section>

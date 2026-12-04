@@ -82,6 +82,18 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert 'K’Park-Straße 18' in page.locator('[data-map-status]').inner_text()
     assert page.locator('#carrier-layer').is_checked()
     assert page.locator('[data-mode]').input_value() == 'inspect'
+    page.get_by_role('button',name='Reset example').click()
+    page.locator('[data-scenario]').select_option('microhubs')
+    assert '6 by e-bike' in page.locator('[data-hub-summary]').inner_text()
+    assert 'Unloading at Hamm Hbf' in page.locator('[data-stops]').inner_text()
+    assert 'Unloading at Heessen' in page.locator('[data-stops]').inner_text()
+    assert 'Waiting for the feeder van' in page.locator('[data-fleet]').inner_text()
+    assert 'Heessen cargo e-bike' in page.locator('[data-follow]').inner_text()
+    print(page.locator('[data-savings]').inner_text())
+    page.locator('[data-hub-choice]').select_option('mitte')
+    assert 'by van outside' in page.locator('[data-hub-summary]').inner_text()
+    assert 'Heessen cargo e-bike' not in page.locator('[data-follow]').inner_text()
+    page.locator('[data-hub-choice]').select_option('all')
     page.get_by_role('button',name='Clear parcels').click()
     streets = [
         'Bahnhofstraße', 'Münsterstraße', 'Radbodstraße', 'Weststraße', 'Werler Straße',
