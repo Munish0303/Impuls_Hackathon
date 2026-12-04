@@ -167,7 +167,7 @@ export function createTracking(root, focus, distance) {
       layer.replaceChildren();
       list.replaceChildren();
       // Trips that start after another vehicle's handover (a recipient
-      // collecting from a school, office or Paketstation) need that
+      // collecting from an office or Paketstation) need that
       // vehicle's timing first.
       const trips=new Map();
       for (const pass of [false,true]) for (const {id,route,returns=[],stops,delay,bike,kind,after,waitLabel} of routes) {

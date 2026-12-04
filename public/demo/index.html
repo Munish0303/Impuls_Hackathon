@@ -170,12 +170,10 @@
       <details>
         <summary>Karte bearbeiten und Abholung einstellen</summary>
         <div class="field-stack">
-          <label>Aktion beim Kartenklick<select data-mode><option value="inspect">Stadtbezirk ansehen</option><option value="parcel">Paket hinzufügen</option><option value="school">Schulabholpunkt setzen</option><option value="office">Büroabholpunkt setzen</option><option value="depot">Depot verschieben</option></select></label>
-          <label class="form-check"><input data-eligible type="checkbox" checked> Schulabholung für neue Pakete zulassen</label>
+          <label>Aktion beim Kartenklick<select data-mode><option value="inspect">Stadtbezirk ansehen</option><option value="parcel">Paket hinzufügen</option><option value="office">Büroabholpunkt setzen</option><option value="depot">Depot verschieben</option></select></label>
           <label class="form-check"><input data-station type="checkbox"> Empfänger kommt ohnehin am Hauptbahnhof vorbei und wählt dort die Abholung</label>
           <label class="form-check"><input data-away type="checkbox"> Empfänger ist beim ersten Versuch nicht zu Hause</label>
           <label class="form-check"><input data-office type="checkbox"> Empfänger arbeitet am Beispielstandort und nimmt teil</label>
-          <label>Umkreis für Schulabholung<select data-radius><option value="400">400 m</option><option value="800" selected>800 m</option><option value="1200">1,2 km</option><option value="1600">1,6 km</option></select></label>
           <label class="form-check"><input id="carrier-layer" type="checkbox"> Paketshops und Paketstationen anzeigen</label>
           <div class="viz-row"><button type="button" data-undo>Rückgängig</button><button type="button" data-clear>Pakete löschen</button><button type="button" data-demo>Szenario zurücksetzen</button></div>
         </div>
@@ -191,8 +189,8 @@
         <option value="shared">Gemeinsamer Zustelldienst</option><option value="independent">Separate Lieferwagen</option>
         <option value="microhubs">Mikrodepots mit E-Lastenrädern</option>
         <option value="paketstation">Paketstation am Hbf (verpasste Zustellungen)</option>
-        <option value="combined">Schule + Hamm Hbf</option><option value="station">Nur Hamm Hbf</option>
-        <option value="school">Abholung an der Schule</option><option value="office">Abholung am Arbeitsplatz</option>
+        <option value="station">Nur Hamm Hbf</option>
+        <option value="office">Abholung am Arbeitsplatz</option>
       </select></label>
       <div class="field-stack pickup-model" data-pickup-model hidden>
         <p data-pickup-summary role="status"></p>

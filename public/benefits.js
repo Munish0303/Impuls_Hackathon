@@ -1,43 +1,41 @@
-import {carriers} from './carrier-partners.js';
+import {carriers, deliveryPartners} from './carrier-partners.js';
+import {pace, stopSeconds} from './vehicles.js';
 import {t, onLanguageChange, formatNumber as number, formatEuro} from './language.js';
 
 const tonnes = kg => number(kg / 1000, kg < 100000 ? 1 : 0) + ' t';
 const set = (selector, text) => document.querySelectorAll(selector).forEach(element => { element.textContent = text; });
 
-// ---- Fair cost split (demo round) ------------------------------------------
-// Route lengths are the simulator's example round; see the sources section.
-const example = [['DHL', 13.82], ['Hermes', 15.46], ['GLS', 11.31], ['DPD', 8.98]];
-const sharedKm = 17.99;
-const costPerKm = 0.65;
+// ---- Fair cost split for the modeled Hamm-Mitte delivery day ----------------
 const margin = 0.20;
 const euro = value => formatEuro(value, 2);
-const standalone = example.map(([, km]) => km * costPerKm);
-const standaloneTotal = standalone.reduce((sum, value) => sum + value, 0);
-const totalKm = example.reduce((sum, [, km]) => sum + km, 0);
-const operatorPrice = sharedKm * costPerKm * (1 + margin);
-const payShare = operatorPrice / standaloneTotal;
 const cells = texts => texts.map(text => {
   const cell = document.createElement('td');
   cell.textContent = text;
   return cell;
 });
 function renderSplit() {
-  document.querySelector('[data-split-rows]').replaceChildren(...example.map(([brand, km], i) => {
+  const totalKm = base.separate;
+  const carrierCount = deliveryPartners.length;
+  const ownKm = totalKm / carrierCount;
+  const standaloneTotal = totalKm * defaults.cost;
+  const operatorPrice = base.shared * defaults.cost * (1 + margin);
+  const dailySaving = standaloneTotal - operatorPrice;
+  const payShare = operatorPrice / standaloneTotal;
+  document.querySelector('[data-split-rows]').replaceChildren(...deliveryPartners.map(brand => {
     const row = document.createElement('tr');
     const name = document.createElement('td');
     const dot = document.createElement('span');
     dot.className = 'carrier-dot';
     dot.style.background = carriers[brand].color;
     name.append(dot, brand);
-    const pays = standalone[i] * payShare;
-    row.append(name, ...cells([number(km, 2) + ' km', euro(standalone[i]), euro(pays), euro(standalone[i] - pays)]));
+    row.append(name, ...cells([number(ownKm, 2) + ' km', euro(standaloneTotal / carrierCount),
+      euro(operatorPrice / carrierCount), euro(dailySaving / carrierCount)]));
     return row;
   }));
   const total = document.createElement('tr');
-  total.append(...cells([t('All four', 'Alle vier'), number(totalKm, 2) + ' km', euro(standaloneTotal), euro(operatorPrice), euro(standaloneTotal - operatorPrice)]));
+  total.append(...cells([t('All four', 'Alle vier'), number(totalKm, 2) + ' km', euro(standaloneTotal), euro(operatorPrice), euro(dailySaving)]));
   document.querySelector('[data-split-total]').replaceChildren(total);
   set('[data-split-saving]', Math.round((1 - payShare) * 100) + '%');
-  set('[data-margin-label]', Math.round(margin * 100) + '%');
 }
 
 // ---- Yearly savings model ---------------------------------------------------
@@ -49,22 +47,25 @@ const routeConstant = 0.7124 * 1.3;
 const growth = 4370 / 3520;                 // BPEX: national parcels 2025 vs. 2018
 const cityScale = 180849 / 35906;            // Same population basis as the savings calculator
 const mitte2018 = {shipments: 4000, stops: 2100};  // ICEM 2018, Table 8
-const mitteStops = mitte2018.stops * growth;
-const mitteShipments = mitte2018.shipments * growth;
+const mitteShipments = Math.round(mitte2018.shipments * growth / 100) * 100;
+const volumeScale = mitteShipments / mitte2018.shipments;
+const mitteStops = mitte2018.stops * volumeScale;
 const scopes = {
   mitte: {area: 10.9, stops: mitteStops},
   city: {area: 226, stops: mitteStops * cityScale},
 };
-const speed = 32;                           // km/h, as in the simulator
+const speed = pace * 3600 / 1000;
 const dieselCO2 = 2.68;                     // kg per litre
 const evKWhPerKm = 0.20;
 const gridCO2 = 0.344;                      // kg per kWh, as in the simulator
 const cityTarget = 12420;                   // t CO₂/year transport saving by 2030
-const defaults = {scope: 'mitte', carriers: 4, share: 0.5, days: 300, cost: 0.65, litres: 0.09, electric: true};
+const defaults = {scope: 'mitte', carriers: deliveryPartners.length, share: 1, days: 300, cost: 0.65, litres: 0.09, electric: true};
+
+const routeKm = (area, stops) => routeConstant * Math.sqrt(area * stops);
 
 function estimate({scope, carriers: k, share, days, cost, litres, electric}) {
   const area = scopes[scope];
-  const shared = routeConstant * Math.sqrt(area.area * share * area.stops);   // km/day
+  const shared = routeKm(area.area, share * area.stops);   // km/day
   const separate = shared * Math.sqrt(k);
   const savedKm = (separate - shared) * days;
   const co2Km = savedKm * litres * dieselCO2;                                  // kg
@@ -86,7 +87,7 @@ function renderHeadline() {
   set('[data-env="city"]', tonnes(city.co2));
   set('[data-env="share"]', number(city.co2 / 1000 / cityTarget * 100, 1) + '%');
   set('[data-volume="city"]', '≈ ' + number(Math.round(mitteShipments * cityScale / 1000) * 1000));
-  set('[data-volume="mitte"]', '≈ ' + number(Math.round(mitteShipments / 100) * 100));
+  set('[data-volume="mitte"]', '≈ ' + number(mitteShipments));
 }
 
 // Estimate daily Hbf arrivals. Preselected locker parcels skip the doorstep attempt.
@@ -104,11 +105,21 @@ function estimateHbf() {
   for (const [name, value] of Object.entries({total, planned, redirected})) {
     set(`[data-hbf-out="${name}"]`, '≈ ' + number(value));
   }
-  const earlier = number(total / growth);
+  const earlier = number(total / volumeScale);
   set('[data-hbf-out="comparison"]', t(
     `With 2018 shipment volumes and the same assumptions, the estimate would be around ${earlier} shipments per delivery day.`,
     `Mit dem Volumen von 2018 und denselben Annahmen wären es rund ${earlier} Sendungen pro Zustelltag gewesen.`
   ));
+  // Each redirected shipment represents one retry stop. The van already calls at Hbf.
+  const nextKm = redirected * base.shared / mitteStops;
+  const dedicatedKm = routeKm(scopes.mitte.area, redirected);
+  const retryResult = km => {
+    const minutes = km * 60 / speed + redirected * stopSeconds / 60;
+    return `≈ ${number(km, 1)} km · ${number(minutes)} min`;
+  };
+  set('[data-hbf-retry="next"]', retryResult(nextKm));
+  set('[data-hbf-retry="dedicated"]', retryResult(dedicatedKm));
+  set('[data-env="hbf-km"]', '≈ ' + number(nextKm, 1) + ' km');
 }
 lockerForm.addEventListener('input', estimateHbf);
 
@@ -150,7 +161,7 @@ function calculate() {
     `In ${inputs.scope === 'city' ? 'all of Hamm' : 'Hamm-Mitte'}, ${carriers} carriers with ${share}% of ${number(result.area.stops)} daily stops drive ${number(result.separate)} km a day today and ${number(result.shared)} km a day on shared routes (−${cut}%). Per carrier that is ${perCarrier} and ${hours} driver hours a year. CO₂: ${tonnes(result.co2Km)} from fewer kilometres${electricSaving}, ${targetShare}% of the transport saving Hamm targets for 2030.`,
     `In ${inputs.scope === 'city' ? 'ganz Hamm' : 'Hamm-Mitte'} fahren ${carriers} Paketdienste bei ${share} % von ${number(result.area.stops)} täglichen Stopps heute ${number(result.separate)} km pro Tag. Mit Bündelung sind es ${number(result.shared)} km (−${cut} %). Pro Paketdienst spart das jährlich ${perCarrier} und ${hours} Fahrerstunden. Die CO₂-Einsparung beträgt ${tonnes(result.co2Km)} durch kürzere Strecken${electricSaving}. Das entspricht ${targetShare} % des Hammer Einsparziels für den Verkehr bis 2030.`
   );
-  const before = number(result.savedKm / Math.sqrt(growth));
+  const before = number(result.savedKm / Math.sqrt(volumeScale));
   const after = number(result.savedKm);
   out('volume-change').textContent = t(
     `With these same settings, the model estimates ${before} km saved per year at 2018 stop volumes and ${after} km at estimated 2025 volumes.`,

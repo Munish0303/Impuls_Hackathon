@@ -43,12 +43,14 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert 'DHL' in page.locator('.hero .lede').inner_text()
     assert page.locator('[data-volume="city"]').inner_text() == '≈ 25.000'
     assert page.locator('[data-volume="mitte"]').inner_text() == '≈ 5.000'
-    assert page.locator('[data-hbf-out="total"]').inner_text() == '≈ 53'
+    assert page.locator('[data-hbf-out="total"]').inner_text() == '≈ 54'
     assert page.locator('[data-hbf-out="planned"]').inner_text() == '≈ 20'
-    assert page.locator('[data-hbf-out="redirected"]').inner_text() == '≈ 33'
+    assert page.locator('[data-hbf-out="redirected"]').inner_text() == '≈ 34'
+    assert page.locator('[data-hbf-retry="next"]').inner_text() == '≈ 2,0 km · 15 min'
+    assert page.locator('[data-hbf-retry="dedicated"]').inner_text() == '≈ 17,7 km · 44 min'
     assert '43 Sendungen' in page.locator('[data-hbf-out="comparison"]').inner_text()
     page.get_by_role('slider', name='Anteil der Sendungen im Hbf-Einzugsbereich').fill('20')
-    assert page.locator('[data-hbf-out="total"]').inner_text() == '≈ 106'
+    assert page.locator('[data-hbf-out="total"]').inner_text() == '≈ 107'
     page.set_viewport_size({'width': 375, 'height': 850})
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     benefits = page.locator('#carrier-benefits')
@@ -70,12 +72,14 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.locator('h1').inner_text() == 'HAMM.Loop Logistics – the neutral consolidation network for last-mile delivery in Hamm.'
     assert '19 DHL' in page.locator('.scenario-links a[href="/demo/?scenario=ebikes"]').inner_text()
     assert page.locator('[data-volume="city"]').inner_text() == '≈ 25,000'
-    assert page.locator('[data-hbf-out="total"]').inner_text() == '≈ 106'
+    assert page.locator('[data-hbf-out="total"]').inner_text() == '≈ 107'
+    assert page.locator('[data-hbf-retry="next"]').inner_text() == '≈ 4.0 km · 30 min'
     assert '86 shipments' in page.locator('[data-hbf-out="comparison"]').inner_text()
     assert '2018 stop volumes' in page.locator('[data-out="volume-change"]').inner_text()
     page.get_by_role('slider', name='Unsuccessful first doorstep attempt').fill('0')
     assert page.locator('[data-hbf-out="redirected"]').inner_text() == '≈ 0'
     assert page.locator('[data-hbf-out="total"]').inner_text() == '≈ 40'
+    assert page.locator('[data-hbf-retry="dedicated"]').inner_text() == '≈ 0.0 km · 0 min'
     assert benefits.locator('h3').all_text_contents() == [
         'Consolidated delivery', 'City-centre access', 'Fewer failed deliveries',
         'Driver shortages', 'Scalability', 'Brand reputation',
@@ -119,6 +123,12 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.get_by_role('button',name='City view').count()==0
     assert page.locator('#carriers, a[href="#carriers"]').count()==0
     assert page.locator('[data-scenario] option[value="door"]').count()==0
+    assert page.locator('[data-scenario] option').evaluate_all('(options) => options.map(option => option.value)') == [
+        'shared', 'independent', 'microhubs', 'paketstation', 'station', 'office',
+    ]
+    assert page.locator('[data-mode] option').evaluate_all('(options) => options.map(option => option.value)') == [
+        'inspect', 'parcel', 'office', 'depot',
+    ]
     for site in ['Hamm Hbf', 'Heessen', 'Norden', 'Westen']:
         assert page.get_by_role('button', name=site+' microhub', exact=True).is_visible()
     assert page.locator('[data-impact=distance]').inner_text()=='135.45 km'
@@ -204,7 +214,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.wait_for_function("document.querySelector('[data-manifest-count]').textContent.startsWith('48 deliveries')")
     assert page.locator('[data-scenario]').input_value()=='paketstation'
     assert page.locator('[data-preset="hbf"]').get_attribute('aria-pressed')=='true'
-    page.locator('[data-scenario]').select_option('school')
+    page.locator('[data-scenario]').select_option('station')
     assert page.locator('[data-story="other"]').is_visible()
     assert page.locator('[data-preset][aria-pressed="true"]').count()==0
     page.get_by_text('Route breakdown and assumptions').click()
@@ -317,21 +327,16 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert 'Delivering by van' in page.locator('[data-stops]').inner_text()
     page.get_by_role('button',name='Reset scenario').click()
     assert count(page).startswith('48 deliveries')
-    # Few sampled addresses lie near the Heessen school: use the widest radius.
-    page.locator('[data-radius]').select_option('1600')
-    for pickup in ['school', 'office']:
-        page.locator('[data-scenario]').select_option(pickup)
-        assert '0 of 48' not in page.locator('[data-pickup-summary]').inner_text()
-        assert 'coordinated doorstep' in page.locator('[data-comparison-caption]').inner_text()
-        page.locator('[data-detour]').fill('100')
-        assert page.locator('[data-emissions-label]').inner_text()=='Additional tailpipe CO₂'
-        page.locator('[data-detour]').fill('0')
     page.locator('[data-scenario]').select_option('office')
+    assert '0 of 48' not in page.locator('[data-pickup-summary]').inner_text()
+    assert 'coordinated doorstep' in page.locator('[data-comparison-caption]').inner_text()
+    page.locator('[data-detour]').fill('100')
+    assert page.locator('[data-emissions-label]').inner_text()=='Additional tailpipe CO₂'
+    page.locator('[data-detour]').fill('0')
     page.get_by_role('slider',name='Simulated time').press('End')
     assert 'Parcel collected' in page.locator('[data-fleet]').inner_text()
-    for station_view in ['station', 'combined']:
-        page.locator('[data-scenario]').select_option(station_view)
-        assert 'coordinated doorstep' in page.locator('[data-comparison-caption]').inner_text()
+    page.locator('[data-scenario]').select_option('station')
+    assert 'coordinated doorstep' in page.locator('[data-comparison-caption]').inner_text()
     page.locator('[data-scenario]').select_option('microhubs')
     page.get_by_role('button',name='Clear parcels').click()
     streets = [
@@ -366,8 +371,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert value.url == root + '/demo/'
     value.goto(root + '/')
     assert value.locator('[data-hero="cut"]').inner_text() == '−50%'
-    assert value.locator('[data-hero="euro"]').inner_text() == '€21,500'
-    assert value.locator('[data-hero="co2"]').inner_text() == '13.7 t'
+    assert value.locator('[data-hero="euro"]').inner_text() == '€30,500'
+    assert value.locator('[data-hero="co2"]').inner_text() == '19.4 t'
     hero = value.locator('[data-hero-map]')
     assert hero.locator('.layer-today .map-route').count() == 4
     assert hero.locator('#today-dhl').count() == 1
@@ -380,23 +385,25 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     links = value.locator('.scenario-links a')
     assert [links.nth(i).get_attribute('href') for i in range(links.count())] == [
         '/demo/?scenario=ebikes', '/demo/?scenario=office', '/demo/?scenario=hbf', '/demo/?scenario=today']
-    assert value.locator('[data-split-saving]').inner_text() == '56%'
-    assert value.locator('[data-split-total] td').last.inner_text() == '€18.19'
-    assert value.locator('[data-env="km"]').inner_text() == '33,118 km'
-    assert value.locator('[data-env="co2-km"]').inner_text() == '8.0 t'
-    assert value.locator('[data-env="co2-ev"]').inner_text() == '+5.7 t'
-    assert value.locator('[data-env="city"]').inner_text() == '140 t'
-    assert value.locator('[data-env="share"]').inner_text() == '1.1%'
-    assert value.locator('[data-out="km"]').inner_text() == '33,118 km'
-    assert value.locator('[data-out="euro"]').inner_text() == '€21,527'
-    assert value.locator('[data-out="co2"]').inner_text() == '13.7 t'
-    assert value.locator('[data-out="hours"]').inner_text() == '1,035 h'
+    assert value.locator('[data-split-saving]').inner_text() == '40%'
+    assert value.locator('[data-split-total] td').all_text_contents() == [
+        'All four', '313.31 km', '€203.65', '€122.19', '€81.46',
+    ]
+    assert value.locator('[data-env="km"]').inner_text() == '46,997 km'
+    assert value.locator('[data-env="co2-km"]').inner_text() == '11.3 t'
+    assert value.locator('[data-env="co2-ev"]').inner_text() == '+8.1 t'
+    assert value.locator('[data-env="city"]').inner_text() == '199 t'
+    assert value.locator('[data-env="share"]').inner_text() == '1.6%'
+    assert value.locator('[data-out="km"]').inner_text() == '46,997 km'
+    assert value.locator('[data-out="euro"]').inner_text() == '€30,548'
+    assert value.locator('[data-out="co2"]').inner_text() == '19.4 t'
+    assert value.locator('[data-out="hours"]').inner_text() == '1,469 h'
     value.locator('[data-calc] [name=electric]').uncheck()
-    assert value.locator('[data-out="co2"]').inner_text() == '8.0 t'
+    assert value.locator('[data-out="co2"]').inner_text() == '11.3 t'
     value.locator('[data-calc] [name=electric]').check()
     value.locator('[data-calc] [name=scope]').select_option('city')
-    assert value.locator('[data-out="euro"]').inner_text() == '€219,986'
-    assert '1.13% of the transport saving' in value.locator('[data-out="note"]').inner_text()
+    assert value.locator('[data-out="euro"]').inner_text() == '€312,173'
+    assert '1.60% of the transport saving' in value.locator('[data-out="note"]').inner_text()
     value.locator('[data-calc] [name=carriers]').fill('2')
     assert value.locator('[data-calc] output[name=carriersOut]').inner_text() == '2'
     assert '(−29%)' in value.locator('[data-out="note"]').inner_text()

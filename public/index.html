@@ -101,7 +101,7 @@
           <div class="hero-stat" style="--c:var(--mint)"><strong data-hero="euro">—</strong><span>eingesparte Fahrzeugkosten pro Jahr</span></div>
           <div class="hero-stat" style="--c:var(--amber)"><strong data-hero="co2">—</strong><span>vermiedenes CO₂ pro Jahr</span></div>
         </div>
-        <p class="hero-note">Schätzung für Hamm-Mitte mit vier Paketdiensten, die gemeinsam die Hälfte der täglichen Stopps bedienen. <a href="#calculator">Annahmen ändern</a></p>
+        <p class="hero-note">Schätzung für Hamm-Mitte mit 5.000 Sendungen pro Zustelltag. Vier Paketdienste teilen sich im Modell das gesamte Tagesaufkommen zu gleichen Teilen. <a href="#calculator">Annahmen ändern</a></p>
       </div>
     </section>
 
@@ -141,8 +141,8 @@
           </li>
           <li style="--c:var(--mint)">
             <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-5h4v5"/></svg></span>
-            <h3>Abholung im Büro und an der Schule</h3>
-            <p>Wer sich dafür entscheidet, holt sein Paket am Arbeitsplatz oder an der Schule des Kindes ab und verbindet die Abholung mit einem ohnehin geplanten Weg.</p>
+            <h3>Paketabholung am Arbeitsplatz</h3>
+            <p>Wer sich dafür entscheidet, holt sein Paket am Arbeitsplatz ab und nimmt es auf dem Heimweg mit.</p>
           </li>
           <li style="--c:var(--mint)">
             <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="m6 17 4-8h5l3 8M10 9 8.5 6H6"/></svg></span>
@@ -164,7 +164,7 @@
           <li><span class="step-num" aria-hidden="true">1</span><strong>Depot des Paketdienstes</strong><span>Die Pakete werden wie gewohnt sortiert.</span></li>
           <li><span class="step-num" aria-hidden="true">2</span><strong>Eine Übergabe</strong><span>Jeder Paketdienst übergibt seine Sendungen gebündelt.</span></li>
           <li><span class="step-num" aria-hidden="true">3</span><strong>Eine Tour pro Bezirk</strong><span>Die Tour wird für alle Paketdienste gemeinsam optimiert.</span></li>
-          <li><span class="step-num" aria-hidden="true">4</span><strong>Abholort nach Wahl</strong><span>Haustür, Paketstation, Büro oder Schule.</span></li>
+          <li><span class="step-num" aria-hidden="true">4</span><strong>Abholort nach Wahl</strong><span>Haustür, Paketstation oder Arbeitsplatz.</span></li>
         </ol>
       </div>
     </section>
@@ -280,12 +280,12 @@
           <div class="split-copy">
             <h3>Jeder Paketdienst spart denselben Anteil</h3>
             <p class="big-number" data-split-saving>—</p>
-            <p>geringere Fahrzeugkosten auf der letzten Meile für <strong>jeden</strong> Paketdienst in der Beispielrunde, nach Abzug einer <span data-margin-label>20%</span> -Betreibermarge.</p>
-            <p class="muted">Die Kosten der gemeinsamen Tour einschließlich Marge werden im Verhältnis zu den Kosten der jeweiligen Einzeltour aufgeteilt. Wer eine längere Tour hat, zahlt mehr, bleibt aber unter den Kosten der eigenen Tour.</p>
+            <p>geringere Fahrzeugkosten im Tagesmodell, nachdem der Betreiber 20 % auf die Kosten der gebündelten Zustellung aufgeschlagen hat.</p>
+            <p class="muted">Jeder der vier Paketdienste übernimmt im Modell 1.250 Sendungen und bedient das gesamte Zustellgebiet. Die Kosten der Bündelung einschließlich Aufschlag werden proportional zu den Kosten der Einzeltouren aufgeteilt.</p>
           </div>
           <div class="table-wrap">
             <table class="split-table">
-              <caption>Beispielrunde mit sechs Paketen. Fahrzeugkosten 0,65 €/km inkl. Kraftstoff, ohne Fahrerlöhne.</caption>
+              <caption>Schätzung pro Zustelltag für 5.000 Sendungen. Fahrzeugkosten 0,65 €/km inkl. Kraftstoff, ohne Fahrerlöhne und Depotanfahrten. Summen werden vor dem Runden berechnet.</caption>
               <thead><tr><th scope="col">Paketdienst</th><th scope="col">Eigene Tour</th><th scope="col">Eigene Kosten</th><th scope="col">Anteil</th><th scope="col">Ersparnis</th></tr></thead>
               <tbody data-split-rows></tbody>
               <tfoot data-split-total></tfoot>
@@ -315,11 +315,12 @@
           </article>
           <article class="env-card" style="--c:var(--amber)">
             <span class="env-tag">3 · Zweiten Zustellversuch vermeiden</span>
-            <strong>−6,5 km</strong>
-            <p>und 13 Minuten weniger pro Tour in der Demo, wenn zwei Pakete nach einem erfolglosen Zustellversuch zur Paketstation am Hauptbahnhof kommen.</p>
+            <strong data-env="hbf-km">—</strong>
+            <p>vermiedene Lieferwagenkilometer pro Zustelltag, wenn die Paketstation erneute Versuche auf der nächsten Tour ersetzt. Der Wert folgt den Annahmen im Paketstationsrechner.</p>
           </article>
         </div>
         <p class="env-total">Insgesamt <strong data-env="total">—</strong> CO₂ pro Jahr in Hamm-Mitte, oder rund <strong data-env="city">—</strong> bei einer Ausweitung auf ganz Hamm. Das entspricht <span data-env="share">—</span> der CO₂-Einsparung, die Hamm im Verkehr bis 2030 anstrebt<sup>4</sup>.</p>
+        <p class="fineprint">Die Jahressumme beruht auf 300 Zustelltagen mit 5.000 Sendungen pro Tag in Hamm-Mitte. Sie enthält kürzere Strecken und den Elektroantrieb. Der Paketstationseffekt wird gesondert geschätzt.</p>
 
         <div class="two-col station">
           <div class="prose">
@@ -332,12 +333,12 @@
             </ul>
           </div>
           <div class="result-box">
-            <p class="eyebrow">Beispielrunde · 6 Pakete · 2 Empfänger nicht zu Hause</p>
+            <p class="eyebrow">Geschätzte Einsparung pro Zustelltag</p>
             <dl>
-              <div><dt>Gegenüber einem erneuten Versuch auf der nächsten Tour</dt><dd>−6,5 km · −13 min</dd></div>
-              <div><dt>Gegenüber einer separaten zweiten Fahrt</dt><dd>−12,5 km · −24 min</dd></div>
+              <div><dt>Gegenüber einem erneuten Versuch auf der nächsten Tour</dt><dd data-hbf-retry="next">—</dd></div>
+              <div><dt>Gegenüber einer separaten zweiten Fahrt</dt><dd data-hbf-retry="dedicated">—</dd></div>
             </dl>
-            <p class="muted">Der Simulator berücksichtigt auch zusätzliche Abholfahrten. Bei 3 km Autofahrt pro Abholung entfällt der Vorteil. Deshalb liegt die Paketstation am Pendelweg.</p>
+            <p class="muted">Geschätzt werden vermiedene Fahr- und Stoppzeiten. Jede Umleitung ersetzt im Modell einen erneuten Stopp. Der Lieferwagen fährt den Hbf ohnehin an. Die nächste Tour wird mit dem mittleren Weg pro Stopp angesetzt, eine separate Fahrt als eigene Tour über Hamm-Mitte. Einlagerung und zusätzliche Abholfahrten sind separat zu berücksichtigen.</p>
           </div>
         </div>
         <section class="hbf-estimate" id="hbf-estimate" aria-labelledby="hbf-estimate-title">
@@ -364,13 +365,13 @@
               </div>
             </form>
             <div class="calc-results hbf-results" aria-live="polite">
-              <div class="result" style="--c:var(--mint-bright)"><strong data-hbf-out="total">≈ 53</strong><span>Sendungen pro Zustelltag an der Paketstation</span></div>
+              <div class="result" style="--c:var(--mint-bright)"><strong data-hbf-out="total">≈ 54</strong><span>Sendungen pro Zustelltag an der Paketstation</span></div>
               <div class="result" style="--c:var(--coral-bright)"><strong data-hbf-out="planned">≈ 20</strong><span>Abholungen von Anfang an gewählt</span></div>
-              <div class="result" style="--c:var(--amber)"><strong data-hbf-out="redirected">≈ 33</strong><span>Umleitungen nach erfolglosem Haustürversuch</span></div>
+              <div class="result" style="--c:var(--amber)"><strong data-hbf-out="redirected">≈ 34</strong><span>Umleitungen nach erfolglosem Haustürversuch</span></div>
               <p class="result-note" data-hbf-out="comparison">Mit dem Volumen von 2018 und denselben Annahmen wären es rund 43 Sendungen pro Zustelltag gewesen.</p>
             </div>
           </div>
-          <p class="fineprint">Die Rechnung leitet alle erfolglosen Haustürzustellungen aus dem angenommenen Einzugsbereich zum Hauptbahnhof um. Für Hamm liegen keine gemessenen Abholquoten vor. Der Fachbedarf hängt zusätzlich von Abholzeiten, Paketgrößen und Spitzenzeiten ab. Die Streckenersparnis der Beispielrunde lässt sich nur mit einer neuen Tourenrechnung auf den ganzen Zustelltag übertragen.</p>
+          <p class="fineprint">Die Rechnung leitet alle erfolglosen Haustürzustellungen aus dem angenommenen Einzugsbereich zum Hauptbahnhof um. Für Hamm liegen keine gemessenen Abholquoten vor. Der Fachbedarf hängt zusätzlich von Abholzeiten, Paketgrößen und Spitzenzeiten ab. Durch Rundung kann die Summe von den Einzelwerten abweichen.</p>
         </section>
         <ul class="extras">
           <li style="--c:var(--mint)"><strong>Ruhigere Innenstadt</strong><span>E-Transporter verursachen in Wohnstraßen keine Abgase und keinen Verbrennungsmotorlärm.</span></li>
@@ -398,8 +399,8 @@
             <label><span class="label-row">Beteiligte Paketdienste <output name="carriersOut">4</output></span>
               <input type="range" name="carriers" min="2" max="6" step="1" value="4">
             </label>
-            <label><span class="label-row">Ihr Anteil an allen Stopps <output name="shareOut">50%</output></span>
-              <input type="range" name="share" min="10" max="100" step="5" value="50">
+            <label><span class="label-row">Ihr Anteil an allen Stopps <output name="shareOut">100%</output></span>
+              <input type="range" name="share" min="10" max="100" step="5" value="100">
             </label>
             <div class="calc-row">
               <label>Zustelltage pro Jahr<input type="number" name="days" min="1" max="366" value="300"></label>
@@ -429,7 +430,7 @@
         </div>
         <div class="quad">
           <div style="--c:var(--coral)"><h3>Wer es umsetzt</h3><p>Ein neutraler Betreiber, etwa ein kommunal gefördertes Unternehmen oder ein Start-up, investiert in E-Transporter, die Paketstation und die Tourensoftware. Die Stadt stellt öffentliche Flächen für die Paketstation und die Mikrodepots bereit.</p></div>
-          <div style="--c:var(--amber)"><h3>Wer es nutzt</h3><p>Die Paketdienste übergeben ihre Sendungen für Hamm-Mitte. Geschäfte erhalten eine gebündelte Zustellung pro Tour.<sup>8</sup> Anwohner wählen zwischen Haustür, Paketstation, Büro und Schule.</p></div>
+          <div style="--c:var(--amber)"><h3>Wer es nutzt</h3><p>Die Paketdienste übergeben ihre Sendungen für Hamm-Mitte. Geschäfte erhalten eine gebündelte Zustellung pro Tour.<sup>8</sup> Anwohner wählen zwischen Haustür, Paketstation und Arbeitsplatz.</p></div>
           <div style="--c:var(--mint)"><h3>Wer dafür zahlt</h3><p>Paketdienste zahlen pro Paket weniger als für die eigene letzte Meile. Die Kosten werden nach der vereinbarten Regel geteilt. Die Paketstation wird pro Paket abgerechnet. Öffentliche Anschubfinanzierung deckt die Ausstattung des Pilotprojekts.</p></div>
           <div style="--c:var(--navy)"><h3>Für wen es sich lohnt</h3><p><b>Paketdienste</b> sparen Kilometer und Fahrerstunden, während die Kosten schneller steigen als der Umsatz.<sup>3</sup> <b>Die Stadt</b> kommt mit weniger Lieferwagen und CO₂ ihrem Klimaziel für 2035 näher. <b>Anwohner</b> profitieren von ruhigeren Straßen und weniger verpassten Zustellungen.</p></div>
         </div>
@@ -509,7 +510,7 @@
           <li>Die 48 Beispieladressen stammen aus OpenStreetMap-Gebäuden im Umkreis von 2,6 km um die vorgeschlagenen Mikrodepots. Die Auswahl ist nach Geschossfläche gewichtet und verwendet einen festen Zufallsstartwert in <code>scripts/build_scenarios.py</code>. Straßen und Gebäude © OpenStreetMap-Mitwirkende (ODbL).</li>
         </ol>
         <p class="fineprint"><a href="https://map.now-gmbh.de/sites/default/files/project_pdf/03EMK033%20ICEM%20%E2%80%93%20Intracity%20E-Mobility_Hamm.pdf">ICEM-Studie Hamm, Tabelle 8</a> · <a href="https://bpex-ev.de/files/biek/downloads/papiere/BIEK_KEP-Studie_2019.pdf#page=11">BPEX-Sendungsvolumen 2018</a> · <a href="https://bpex-ev.de/kep-branche/zahlen-und-fakten">BPEX-Sendungsvolumen 2025</a> · <a href="https://bvoh.de/bvoh-paketstudie-2016-es-laeuft-gut/">BVOH/parcelLab-Zustellstudie 2016</a></p>
-        <p class="fineprint">Rechner. 2.100 Stopps pro Tag × 1,24 Wachstum für Hamm-Mitte, für ganz Hamm × 5,04 nach Einwohnerzahl. Lieferwagengeschwindigkeit 32 km/h. Diesel 2,68 kg CO₂/L. E-Transporter 0,20 kWh/km bei 0,344 kg CO₂/kWh. Simulator. 20 s pro Stopp, 0,65 €/km Fahrzeugkosten inkl. Kraftstoff, 9 L/100 km. Die Beispielrechnung lässt Anfahrten vom Depot, zusammengelegte Stopps an derselben Adresse, Löhne, Stationsmiete und zusätzliche Abholfahrten außerhalb der Simulatoreinstellungen aus.</p>
+        <p class="fineprint">Rechner. Die gerundeten 5.000 Sendungen pro Zustelltag ergeben mit dem ICEM-Verhältnis von 2.100 Stopps je 4.000 Sendungen rund 2.625 Stopps in Hamm-Mitte. Für ganz Hamm gilt der Bevölkerungsfaktor 5,04. Lieferwagengeschwindigkeit 32 km/h. Diesel 2,68 kg CO₂/L. E-Transporter 0,20 kWh/km bei 0,344 kg CO₂/kWh. Simulator. 20 s pro Stopp, 0,65 €/km Fahrzeugkosten inkl. Kraftstoff, 9 L/100 km. Die Schätzung lässt Anfahrten vom Depot, Löhne, Stationsmiete und zusätzliche Abholfahrten außerhalb der Simulatoreinstellungen aus.</p>
       </div>
     </section>
   </main>
