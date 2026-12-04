@@ -1,0 +1,150 @@
+import {carriers} from './carrier-partners.js';
+
+const number = (value, digits = 0) => value.toLocaleString('en-GB', {maximumFractionDigits: digits, minimumFractionDigits: digits});
+const tonnes = kg => number(kg / 1000, kg < 100000 ? 1 : 0) + ' t';
+const set = (selector, text) => document.querySelectorAll(selector).forEach(element => { element.textContent = text; });
+
+// ---- Fair cost split (demo round) ------------------------------------------
+// Route lengths are the simulator's example round; see the sources section.
+const example = [['Amazon', 13.82], ['Hermes', 15.46], ['GLS', 11.31], ['DPD', 8.98]];
+const sharedKm = 17.99;
+const costPerKm = 0.65;
+const margin = 0.20;
+const euro = value => '€' + value.toFixed(2);
+const standalone = example.map(([, km]) => km * costPerKm);
+const standaloneTotal = standalone.reduce((sum, value) => sum + value, 0);
+const operatorPrice = sharedKm * costPerKm * (1 + margin);
+const payShare = operatorPrice / standaloneTotal;
+const cells = texts => texts.map(text => {
+  const cell = document.createElement('td');
+  cell.textContent = text;
+  return cell;
+});
+document.querySelector('[data-split-rows]').replaceChildren(...example.map(([brand, km], i) => {
+  const row = document.createElement('tr');
+  const name = document.createElement('td');
+  const dot = document.createElement('span');
+  dot.className = 'carrier-dot';
+  dot.style.background = carriers[brand].color;
+  name.append(dot, brand);
+  const pays = standalone[i] * payShare;
+  row.append(name, ...cells([km.toFixed(2) + ' km', euro(standalone[i]), euro(pays), euro(standalone[i] - pays)]));
+  return row;
+}));
+const totalKm = example.reduce((sum, [, km]) => sum + km, 0);
+const total = document.createElement('tr');
+total.append(...cells(['All four', totalKm.toFixed(2) + ' km', euro(standaloneTotal), euro(operatorPrice), euro(standaloneTotal - operatorPrice)]));
+document.querySelector('[data-split-total]').replaceChildren(total);
+set('[data-split-saving]', Math.round((1 - payShare) * 100) + '%');
+set('[data-margin-label]', Math.round(margin * 100) + '%');
+
+// ---- Yearly savings model ---------------------------------------------------
+// Tour length through n stops spread over area A ≈ 0.7124·√(n·A) (Beardwood,
+// Halton & Hammersley), times 1.3 for real roads. K carriers that each cover
+// the whole area with n/K stops drive K·c·√(A·n/K) = c·√(K·A·n); one shared
+// route drives c·√(A·n). Depot-to-area driving is left out.
+const routeConstant = 0.7124 * 1.3;
+const growth = 4370 / 3520;                 // BPEX: national parcels 2025 vs. 2018
+const mitteStops = 2100 * growth;           // ICEM 2018, Hamm-Mitte stops per day
+const scopes = {
+  mitte: {area: 10.9, stops: mitteStops, label: 'Hamm-Mitte'},
+  city: {area: 226, stops: mitteStops * 180849 / 35906, label: 'all of Hamm'},
+};
+const speed = 32;                           // km/h, as in the simulator
+const dieselCO2 = 2.68;                     // kg per litre
+const evKWhPerKm = 0.20;
+const gridCO2 = 0.344;                      // kg per kWh, as in the simulator
+const cityTarget = 12420;                   // t CO₂/year transport saving by 2030
+const defaults = {scope: 'mitte', carriers: 4, share: 0.5, days: 300, cost: 0.65, litres: 0.09, electric: true};
+
+function estimate({scope, carriers: k, share, days, cost, litres, electric}) {
+  const area = scopes[scope];
+  const shared = routeConstant * Math.sqrt(area.area * share * area.stops);   // km/day
+  const separate = shared * Math.sqrt(k);
+  const savedKm = (separate - shared) * days;
+  const co2Km = savedKm * litres * dieselCO2;                                  // kg
+  const co2Ev = electric ? shared * days * (litres * dieselCO2 - evKWhPerKm * gridCO2) : 0;
+  return {area, shared, separate, savedKm, euro: savedKm * cost, co2Km, co2Ev, co2: co2Km + co2Ev, hours: savedKm / speed};
+}
+
+// Headline and environment figures use the default assumptions.
+const base = estimate(defaults);
+const city = estimate({...defaults, scope: 'city'});
+set('[data-hero="cut"]', '−' + Math.round((1 - base.shared / base.separate) * 100) + '%');
+set('[data-hero="euro"]', '€' + number(Math.round(base.euro / 100) * 100));
+set('[data-hero="co2"]', tonnes(base.co2));
+set('[data-env="km"]', number(base.savedKm) + ' km');
+set('[data-env="co2-km"]', tonnes(base.co2Km));
+set('[data-env="co2-ev"]', '+' + tonnes(base.co2Ev));
+set('[data-env="total"]', tonnes(base.co2));
+set('[data-env="city"]', tonnes(city.co2));
+set('[data-env="share"]', number(city.co2 / 1000 / cityTarget * 100, 1) + '%');
+
+// ---- Calculator --------------------------------------------------------------
+const form = document.querySelector('[data-calc]');
+const out = name => form.parentElement.querySelector('[data-out="' + name + '"]');
+
+function calculate() {
+  const data = new FormData(form);
+  const value = (name, fallback) => {
+    const field = form.elements[name];
+    return field.validity.valid && field.value !== '' ? Number(field.value) : fallback;
+  };
+  const inputs = {
+    scope: data.get('scope'),
+    carriers: Number(data.get('carriers')),
+    share: Number(data.get('share')) / 100,
+    days: value('days', 0),
+    cost: value('cost', 0),
+    litres: value('fuel', 0) / 100,
+    electric: Boolean(data.get('electric')),
+  };
+  form.elements.carriersOut.value = inputs.carriers;
+  form.elements.shareOut.value = Math.round(inputs.share * 100) + '%';
+  const result = estimate(inputs);
+
+  out('km').textContent = number(result.savedKm) + ' km';
+  out('euro').textContent = '€' + number(result.euro);
+  out('co2').textContent = tonnes(result.co2);
+  out('hours').textContent = number(result.hours) + ' h';
+  out('note').textContent = 'In ' + result.area.label + ', ' + inputs.carriers + ' carriers with ' + Math.round(inputs.share * 100) +
+    '% of ' + number(result.area.stops) + ' daily stops drive ' + number(result.separate) + ' km a day today and ' + number(result.shared) +
+    ' km a day on shared routes (−' + Math.round((1 - result.shared / result.separate) * 100) + '%). Per carrier that is €' +
+    number(result.euro / inputs.carriers) + ' and ' + number(result.hours / inputs.carriers) + ' driver hours a year. CO₂: ' +
+    tonnes(result.co2Km) + ' from fewer kilometres' + (inputs.electric ? ' and ' + tonnes(result.co2Ev) + ' from electric vans' : '') +
+    ', ' + number(result.co2 / 1000 / cityTarget * 100, 2) + '% of the transport saving Hamm targets for 2030.';
+}
+form.addEventListener('input', calculate);
+form.addEventListener('change', calculate);
+calculate();
+
+// ---- Page effects -------------------------------------------------------------
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const masthead = document.querySelector('[data-masthead]');
+const onScroll = () => masthead.classList.toggle('is-scrolled', scrollY > 8);
+addEventListener('scroll', onScroll, {passive: true});
+onScroll();
+
+if (reduceMotion) document.querySelector('[data-loop]')?.pauseAnimations();
+
+// Fade sections in as they scroll into view; siblings are staggered slightly.
+if (!reduceMotion && 'IntersectionObserver' in window) {
+  const targets = document.querySelectorAll([
+    '.section-head', '.facts > *', '.services > li', '.steps > li', '.two-col > *', '.split-card',
+    '.env-grid > *', '.env-total', '.extras > li', '.calc-inputs', '.calc-results', '.quad > div',
+    '.keep > li', '.cta-inner', '.hero-stats > *',
+  ].join(','));
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('is-visible');
+      observer.unobserve(entry.target);
+    }
+  }, {rootMargin: '0px 0px -8% 0px', threshold: 0.12});
+  targets.forEach(element => {
+    const index = [...element.parentElement.children].indexOf(element);
+    element.style.setProperty('--delay', Math.min(index, 5) * 80 + 'ms');
+    element.classList.add('reveal');
+    observer.observe(element);
+  });
+}

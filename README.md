@@ -1,4 +1,4 @@
-# Hamm Parcel Lab
+# Hamm Loop Logistics
 
 An interactive 3D map and delivery-route simulator for the Hammer Makeathon. Compare Amazon, Hermes, GLS, and DPD running separate depot tours with a third-party van delivering their combined parcel list. The school, office, Hamm Hbf, and microhub pickup scenarios are also available.
 
@@ -8,9 +8,15 @@ An interactive 3D map and delivery-route simulator for the Hammer Makeathon. Com
 python -m http.server 8000 --directory public
 ```
 
-Open [localhost:8000](http://localhost:8000). The app runs in the browser with local data and does not require an API key.
+Open [localhost:8000](http://localhost:8000) for the Benefits page and [localhost:8000/demo/](http://localhost:8000/demo/) for the live route simulator. Both run in the browser with local data and do not need an API key.
 
-On Windows with Edge and Python Playwright installed, run `python scripts/check_site.py` to check route calculations, carrier selection, map focus and mobile layout.
+On Windows with Edge and Python Playwright installed, run `python scripts/check_site.py` to check route calculations, carrier selection, map focus, mobile layout and the benefits page.
+
+## Benefits page
+
+The home page, [localhost:8000](http://localhost:8000), explains the Challenge 3 idea ("One City, Many Carriers") as a normal scrolling page. It covers what we provide, how carriers save money (with a fair cost split worked through for the demo round), how the service cuts CO₂, a savings calculator, and who builds, uses and pays for it. The header links it with the live demo.
+
+The calculator estimates tour length as 0.7124 × 1.3 × √(stops × area), using Beardwood–Halton–Hammersley with a factor for real roads. *K* carriers covering the same area therefore drive √*K* times as far as one shared route. Stops come from the ICEM 2018 study for Hamm-Mitte, scaled by national parcel growth to 2025 (BPEX). The headline and environment figures use the calculator's default assumptions. Depot-to-area driving, driver wages and locker rent are left out. The page lists every source and assumption at the bottom.
 
 ## Deploy from GitHub to Vercel
 
@@ -43,7 +49,7 @@ The simulator has no fixed parcel cap. On the simplified two-way street graph, i
 - [Stadt Hamm district boundaries](https://hamm.opendata.ruhr/dataset/stadtbezirksgrenzen-der-stadt-hamm) use the [Data Licence Germany Attribution 2.0](https://www.govdata.de/dl-de/by-2-0). Coordinates are rounded for display.
 - Facilities in `public/data/facilities.json` carry their own source and, where available, a mapped location. The Hamm-Uentrop DHL site is a delivery base. The Weetfeld site is a historically reported warehouse.
 - The pinned D3 library is redistributed with its license in `public/vendor/`.
-- The interface uses locally served Inter and Manrope fonts. Their Open Font License texts are in `public/vendor/fonts/`.
+- The interface uses locally served Inter (text) and Archivo (headings; variable weight and width, Latin subset from @fontsource-variable/archivo). Their Open Font License texts are in `public/vendor/fonts/`.
 - The bundled aerial backgrounds are digital orthophotos from [Geobasis NRW’s DOP service](https://www.wms.nrw.de/geobasis/wms_nw_dop), available under [DL-DE Zero 2.0](https://www.govdata.de/dl-de/zero-2-0).
 
 ### Neighborhood hubs and collection trips

@@ -17,7 +17,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page = browser.new_page(viewport={'width': 1200, 'height': 850})
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
-    page.goto(f'http://127.0.0.1:{server.server_port}/')
+    root = f'http://127.0.0.1:{server.server_port}'
+    page.goto(root + '/demo/')
     page.wait_for_function("document.querySelector('[data-results]').textContent.startsWith('6 parcels')")
     assert page.get_by_role('button',name='City view').count()==0
     assert page.locator('#carriers, a[href="#carriers"]').count()==0
@@ -26,7 +27,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
         pin = page.get_by_role('button', name=site+' microhub', exact=True)
         assert not pin.is_visible()
     assert page.locator('[data-impact=distance]').inner_text()=='31.57 km'
-    assert page.evaluate("document.fonts.ready.then(() => document.fonts.check('700 18px Manrope') && document.fonts.check('400 14px Inter'))")
+    assert page.evaluate("document.fonts.ready.then(() => document.fonts.check('700 18px Archivo') && document.fonts.check('400 14px Inter'))")
     if os.getenv('HAMM_TEST_SCREENSHOT'):
         page.screenshot(path=os.environ['HAMM_TEST_SCREENSHOT'])
     page.get_by_text('Route breakdown and assumptions').click()
@@ -188,7 +189,43 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
         page.get_by_role('button',name=site+' microhub', exact=True).click()
         assert page.get_by_role('button',name='Add four sample parcels near '+site).is_visible()
         page.get_by_role('button',name='Microhubs & e-bikes').click()
+
+    value = browser.new_page(viewport={'width': 1280, 'height': 800})
+    value.on('pageerror', lambda error: errors.append(str(error)))
+    page.get_by_role('link', name='Benefits').click()
+    page.wait_for_url(root + '/')
+    value.goto(root + '/demo')
+    assert value.url == root + '/demo/'
+    value.goto(root + '/')
+    assert value.locator('[data-hero="cut"]').inner_text() == '−50%'
+    assert value.locator('[data-hero="euro"]').inner_text() == '€21,500'
+    assert value.locator('[data-hero="co2"]').inner_text() == '13.7 t'
+    assert value.locator('[data-split-saving]').inner_text() == '56%'
+    assert value.locator('[data-split-total] td').last.inner_text() == '€18.19'
+    assert value.locator('[data-env="km"]').inner_text() == '33,118 km'
+    assert value.locator('[data-env="co2-km"]').inner_text() == '8.0 t'
+    assert value.locator('[data-env="co2-ev"]').inner_text() == '+5.7 t'
+    assert value.locator('[data-env="city"]').inner_text() == '140 t'
+    assert value.locator('[data-env="share"]').inner_text() == '1.1%'
+    assert value.locator('[data-out="km"]').inner_text() == '33,118 km'
+    assert value.locator('[data-out="euro"]').inner_text() == '€21,527'
+    assert value.locator('[data-out="co2"]').inner_text() == '13.7 t'
+    assert value.locator('[data-out="hours"]').inner_text() == '1,035 h'
+    value.locator('[data-calc] [name=electric]').uncheck()
+    assert value.locator('[data-out="co2"]').inner_text() == '8.0 t'
+    value.locator('[data-calc] [name=electric]').check()
+    value.locator('[data-calc] [name=scope]').select_option('city')
+    assert value.locator('[data-out="euro"]').inner_text() == '€219,986'
+    assert '1.13% of the transport saving' in value.locator('[data-out="note"]').inner_text()
+    value.locator('[data-calc] [name=carriers]').fill('2')
+    assert value.locator('[data-calc] output[name=carriersOut]').inner_text() == '2'
+    assert '(−29%)' in value.locator('[data-out="note"]').inner_text()
+    value.set_viewport_size({'width': 375, 'height': 812})
+    assert value.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    assert value.evaluate("(w => w.scrollWidth <= w.clientWidth)(document.querySelector('.table-wrap'))")
+    value.get_by_role('link', name='Live demo').first.click()
+    value.wait_for_url(root + '/demo/')
     assert not errors, errors
-    print('Moving vehicles, camera follow, playback, 3D rendering, hub focus and mobile layout passed.')
+    print('Moving vehicles, camera follow, playback, 3D rendering, hub focus, mobile layout and benefits page passed.')
     browser.close()
     server.shutdown()
