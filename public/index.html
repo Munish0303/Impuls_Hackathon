@@ -11,7 +11,7 @@
 </head>
 <body>
   <header class="masthead">
-    <div><h1>Hamm Parcel Lab</h1><p>Compare doorstep, school and station pickup routes.</p></div>
+    <div><h1>Hamm Parcel Lab</h1><p>Compare independent delivery routes with one shared van.</p></div>
     <nav aria-label="Page"><a href="#hamm-logistics-map">Route simulator</a><a href="#carriers">Carrier locations</a></nav>
   </header>
   <main>
@@ -22,7 +22,16 @@
     <button class="btn" type="button" data-zoom="1.5" aria-label="Zoom in">+</button>
     <button class="btn" type="button" data-zoom="0.667" aria-label="Zoom out">−</button>
     <button class="btn btn-ghost" type="button" data-reset>City view</button>
+    <button class="btn" type="button" data-3d aria-pressed="false">3D buildings</button>
   </div>
+<div class="viz-row">
+  <label>Parcel carrier <select data-parcel-carrier><option>Amazon</option><option>Hermes</option></select></label>
+  <form class="viz-row" data-address-form>
+    <label>Destination street <input data-street list="hamm-streets" type="text" placeholder="e.g. Bahnhofstraße" required></label>
+    <datalist id="hamm-streets"></datalist>
+    <button type="submit">Add street parcel</button>
+  </form>
+</div>
 <div class="viz-row">
   <select class="form-select" data-mode aria-label="Map click action">
     <option value="parcel">Add parcel</option>
@@ -38,6 +47,8 @@
 </div>
 <div class="viz-row">
   <select class="form-select" data-scenario aria-label="Route to display">
+    <option value="shared">Third-party shared route</option>
+    <option value="independent">Amazon and Hermes separately</option>
     <option value="combined">School + Hamm Hbf</option>
     <option value="station">Hamm Hbf only</option>
     <option value="school">School pickup route</option>
@@ -56,10 +67,28 @@
     <div class="hamm-pins"></div>
   </div>
   <p data-results aria-live="polite"></p>
+  <p data-route-legend class="text-small" hidden><span class="amazon-key">Amazon · solid</span> <span class="hermes-key">Hermes · dashed</span></p>
   <p data-stops class="text-small"></p>
+  <p data-manifest class="text-small"></p>
   <p aria-live="polite" data-map-status></p>
+  <section class="comparison" aria-labelledby="comparison-heading">
+    <h3 id="comparison-heading">Separate carriers vs. one coordinator</h3>
+    <div class="viz-row">
+      <label>Fuel use (L/100 km) <input data-efficiency type="number" value="9" min="0" max="99" step="0.1"></label>
+      <label>Vehicle cost (€/km, incl. fuel) <input data-cost type="number" value="0.65" min="0" max="20" step="0.01"></label>
+      <label>Coordination fee (€ per route) <input data-fee type="number" value="0" min="0" max="999" step="0.1"></label>
+    </div>
+    <div class="comparison-table">
+      <table>
+        <thead><tr><th scope="col">Scenario</th><th scope="col">Distance</th><th scope="col">Fuel</th><th scope="col">Operating cost</th><th scope="col">Tailpipe CO₂</th></tr></thead>
+        <tbody data-comparison></tbody>
+      </table>
+    </div>
+    <p data-savings aria-live="polite"></p>
+    <p class="text-small text-muted">The separate vans and the shared van use the same modeled depot and van settings. Cost includes the fee only for the shared route. CO₂ uses an assumed 2.68 kg per litre of diesel. These estimates cover last-mile driving.</p>
+  </section>
   <p class="text-small text-muted">D = depot · S = proposed school pickup · Hbf = proposed station pickup. Pale parcel markers are assigned to a pickup point. In the combined scenario, Hbf takes priority for recipients who opt in.</p>
-  <p class="text-small text-muted">The model compares van distance on a simplified two-way road network. The school radius is straight-line distance. Pickup trips and turn restrictions are outside the model.</p>
+  <p class="text-small text-muted">Street selection uses a representative point, with no house number. Routes use a simplified two-way road network. Building footprints are mapped, with heights estimated where missing.</p>
   <div class="text-small text-muted">Blue lines show waterways. Dashed lines show rail. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://hamm.opendata.ruhr/dataset/stadtbezirksgrenzen-der-stadt-hamm" target="_blank" rel="noopener">District boundaries © Stadt Hamm</a> (<a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener">DL-DE BY 2.0</a>)</div>
   
 </section>

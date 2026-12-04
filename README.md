@@ -1,6 +1,6 @@
 # Hamm Parcel Lab
 
-An interactive map and delivery-route simulator for the Hammer Makeathon. Compare a van returning to its depot after doorstep delivery, school pickup, Hamm Hbf pickup, or a combination of both.
+An interactive 3D map and delivery-route simulator for the Hammer Makeathon. Compare Amazon and Hermes running separate depot tours with a third-party van delivering their combined parcel list. The original school and Hamm Hbf pickup scenarios are also available.
 
 ## Run locally
 
@@ -22,7 +22,9 @@ On Windows with Edge and Python Playwright installed, run `python scripts/check_
 
 ## Use the map
 
-- Click the map to add sample parcels. The school and station eligibility controls apply to the next parcel. Move the depot or school site using the map action menu.
+- Choose Amazon or Hermes and add parcels by street name or map click. Street search uses a representative point on the mapped street. The school and station eligibility controls apply to the next parcel. Move the depot or school site using the map action menu.
+- Select **3D buildings** for a tilted view centered on Hamm Hbf at city zoom. Pan and zoom to inspect real OpenStreetMap building footprints. Heights come from mapped height or floor counts where available, with an 8 m fallback.
+- Compare the separate and shared routes, including kilometers, modeled diesel use, operating cost and tailpipe CO₂. The initial comparison assumes 9 L/100 km, €0.65/km including fuel, and no coordination fee. The values are editable. A single modeled depot, a single shared van with sufficient capacity, and comparable vehicles are assumed. Carrier names are simulation labels and the app does not represent their actual operations.
 - Select a route to see its stop order. All four scenarios are calculated for the same parcel set.
 - The carrier directory lets you filter by DHL, Hermes, and facility type. Select **Show on Hamm map** on a local listing to focus it. With the carrier layer enabled, choose **Inspect district** to click its yellow DHL or blue Hermes markers directly. Regional listings link to OpenStreetMap.
 

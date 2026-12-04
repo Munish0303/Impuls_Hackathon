@@ -1,3 +1,5 @@
+import {indexBuildings,paintBuildings} from './buildings.js';
+
 const {geoMercator} = window.d3;
   async function loadJSON(path) {
     const response = await fetch(path);
@@ -19,6 +21,26 @@ const {geoMercator} = window.d3;
   }
   const geometry = await loadJSON('/data/geometry.json');
   const districtGeometry = await loadJSON('/data/districts.json');
+  const view3d = root.querySelector('[data-3d]');
+  let buildingIndex, pitched = false, previousView;
+  const streetInput = root.querySelector('[data-street]');
+  const addressForm = root.querySelector('[data-address-form]');
+  const streetButton = addressForm.querySelector('button');
+  streetButton.disabled = true;
+  loadJSON('/data/streets.json').then(streets => {
+    const lookup = new Map(Object.entries(streets).map(([name,point])=>[name.toLocaleLowerCase('de'),{name,point}]));
+    root.querySelector('#hamm-streets').append(...Object.keys(streets).map(name=>new Option(name,name)));
+    streetButton.disabled = false;
+    addressForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const street = lookup.get(streetInput.value.trim().toLocaleLowerCase('de'));
+      if (!street) {
+        detail.textContent = 'Choose a mapped street from the suggestions.';
+        return;
+      }
+      if (simulator.place(street.point,'parcel',street.name)) streetInput.value = '';
+    });
+  }).catch(()=>{detail.textContent='Street search could not load. You can still add parcels on the map.';});
   const places = [
     ['Radbodstraße', [7.77747,51.67793], 'Canal crossing west of the center. Compare van crossings with and without a shared parcel handoff.'],
     ['Münsterstraße', [7.8133,51.68471], 'Try this alternate crossing when Radbodstraße is unavailable. Compare the detour and total delivery time.'],
@@ -89,8 +111,10 @@ const {geoMercator} = window.d3;
     draw();
   }
   const simulator = (() => {
-    const form = Object.fromEntries(['mode','eligible','station','scenario','radius','undo','demo','results','stops']
+    const form = Object.fromEntries(['mode','eligible','station','scenario','radius','undo','demo','results','stops',
+      'parcel-carrier','efficiency','cost','fee','comparison','savings','manifest']
       .map(name => [name, root.querySelector('[data-' + name + ']')]));
+    const brands=['Amazon','Hermes'];
     const key = point => point.join(',');
     const distance = (a,b) => Math.hypot((a[0]-b[0])*69000,(a[1]-b[1])*111200);
     const nodes = [];
@@ -218,9 +242,10 @@ const {geoMercator} = window.d3;
       depot:snap([7.7720,51.6833]),school:snap([7.8349,51.7047]),
       parcels:[[7.8390,51.7060],[7.8370,51.7029],[7.8315,51.7026],
         [7.8252,51.6951],[7.8017,51.6917],[7.8112,51.6787]]
-        .map((point,i) => ({id:snap(point),eligible:i!==2,station:i===4 || i===5})).filter(parcel=>parcel.id>=0)
+        .map((point,i) => ({id:snap(point),eligible:i!==2,station:i===4 || i===5,carrier:brands[i%2]}))
+        .filter(parcel=>parcel.id>=0)
     });
-    let state=example(), history=[], scenario;
+    let state=example(), history=[], scenario, comparison;
     const cache=new Map();
     function recalculate() {
       const {depot,school,parcels}=state;
@@ -241,7 +266,15 @@ const {geoMercator} = window.d3;
         const ids=[...new Set(destinations)].filter(id=>id!==depot);
         return {value,label,assignments,destinations,route:optimalTour([depot,...ids],cache),count:ids.length};
       });
-      scenario=alternatives.find(option=>option.value===form.scenario.value);
+      const doorstep=alternatives[0];
+      const ownRoutes=brands.map(brand=>{
+        const ids=[...new Set(parcels.filter(parcel=>parcel.carrier===brand).map(parcel=>parcel.id))];
+        return {brand,route:optimalTour([depot,...ids.filter(id=>id!==depot)],cache)};
+      });
+      comparison={ownRoutes,shared:doorstep.route,hasParcels:parcels.length>0};
+      const view=form.scenario.value;
+      scenario=alternatives.find(option=>option.value===view) || doorstep;
+      root.querySelector('[data-route-legend]').hidden=view!=='independent';
       const km=value=>(value/1000).toFixed(1)+' km';
       form.results.textContent=parcels.length+' parcels · '+alternatives.map(option=>
         option.label+' '+km(option.route.meters)+' / '+option.count+' stops').join(' · ');
@@ -253,35 +286,87 @@ const {geoMercator} = window.d3;
         if(id===station && numbers.some(number=>scenario.assignments[number-1]==='station')) labels.push('Hamm Hbf');
         return (labels.length?labels.join(' / ')+' · parcels ':numbers.length===1?'Parcel ':'Parcels ')+numbers.join(', ');
       };
-      form.stops.textContent=scenario.route.order.map(stopName).join(' → ');
+      form.stops.textContent=view==='independent'
+        ? ownRoutes.map(({brand,route})=>brand+' '+route.order.map(id=>{
+          const numbers=parcels.flatMap((parcel,i)=>parcel.carrier===brand && parcel.id===id?[i+1]:[]);
+          if(id===depot) return numbers.length?'Depot (parcels '+numbers.join(', ')+')':'Depot';
+          return 'Parcels '+numbers.join(', ');
+        }).join(' → ')).join(' · ')
+        : scenario.route.order.map(stopName).join(' → ');
+      form.manifest.textContent=parcels.map((parcel,i)=>
+        (i+1)+' '+parcel.carrier+(parcel.street?' at '+parcel.street:'')).join(' · ');
+      updateComparison();
       form.undo.disabled=!history.length;
       draw();
     }
     function click(point) {
       const mode=form.mode.value;
       if (mode==='inspect') return false;
+      place(point,mode);
+      return true;
+    }
+    function place(point,mode,street) {
       const id=snap(point);
-      if (id<0) {detail.textContent='Choose a spot within 500 m of a connected mapped road.';return true;}
+      if (id<0) {detail.textContent='Choose a spot within 500 m of a connected mapped road.';return false;}
       if (mode==='parcel' && state.parcels.length>=10) {
         detail.textContent='This simulation supports up to 10 parcels. Undo a placement or reset the example.';
-        return true;
+        return false;
       }
       history.push(state);
-      state=mode==='parcel'?{...state,parcels:[...state.parcels,{id,eligible:form.eligible.checked,station:form.station.checked}]}:{...state,[mode]:id};
-      detail.textContent=mode==='parcel'?'Parcel '+state.parcels.length+' added.':mode==='school'?'School pickup point moved.':'Depot moved.';
+      state=mode==='parcel'?{...state,parcels:[...state.parcels,{id,street,carrier:form['parcel-carrier'].value,
+        eligible:form.eligible.checked,station:form.station.checked}]}:{...state,[mode]:id};
+      detail.textContent=mode==='parcel'?form['parcel-carrier'].value+' parcel '+state.parcels.length+
+        (street?' added at '+street+'.':' added.'):mode==='school'?'School pickup point moved.':'Depot moved.';
       recalculate();
       return true;
     }
+    function updateComparison() {
+      const assumption=field=>field.validity.valid && field.value!==''?Number(field.value):0;
+      const usage=assumption(form.efficiency)/100;
+      const cost=assumption(form.cost);
+      const fee=comparison.hasParcels?assumption(form.fee):0;
+      const separate=comparison.ownRoutes.reduce((sum,{route})=>sum+route.meters/1000,0);
+      const shared=comparison.shared.meters/1000;
+      const rows=[
+        ...comparison.ownRoutes.map(({brand,route})=>[brand+' alone',route.meters/1000,0]),
+        ['Separate total',separate,0],['Third-party shared route',shared,fee]
+      ];
+      form.comparison.replaceChildren(...rows.map(([name,km,charge])=>{
+        const row=document.createElement('tr');
+        for(const [index,value] of [name,km.toFixed(2)+' km',(km*usage).toFixed(2)+' L',
+          '€'+(km*cost+charge).toFixed(2),(km*usage*2.68).toFixed(2)+' kg'].entries()){
+          const cell=document.createElement(index===0?'th':'td');
+          if(index===0) cell.scope='row';
+          cell.textContent=value;
+          row.append(cell);
+        }
+        return row;
+      }));
+      const saved=separate-shared;
+      const euros=saved*cost-fee;
+      form.savings.textContent=comparison.hasParcels?
+        'Shared route: '+Math.max(0,saved).toFixed(2)+' fewer km · '+Math.max(0,saved*usage).toFixed(2)+
+        ' L less fuel · '+Math.max(0,saved*usage*2.68).toFixed(2)+' kg less tailpipe CO₂ · €'+
+        Math.abs(euros).toFixed(2)+(euros<0?' higher':' lower')+' estimated operating cost.':
+        'Add parcels to compare the two operating models.';
+    }
     function paint(context, project, color) {
       if (!scenario) return;
-      context.strokeStyle=color('--viz-series-1','--blue');
       context.lineWidth=3.5;
       context.lineJoin='round';
-      for (const line of scenario.route.lines) {
-        context.beginPath();
-        line.forEach((point,i)=>{const [x,y]=project(point);if(i) context.lineTo(x,y);else context.moveTo(x,y);});
-        context.stroke();
+      const paints=form.scenario.value==='independent'
+        ? comparison.ownRoutes.map(({route},i)=>[route,i?'#783a91':'#bd5d0b',i?[6,6]:[]])
+        : [[scenario.route,color('--viz-series-1','--blue'),[]]];
+      for (const [route,stroke,dash] of paints) {
+        context.strokeStyle=stroke;
+        context.setLineDash(dash);
+        for (const line of route.lines) {
+          context.beginPath();
+          line.forEach((point,i)=>{const [x,y]=project(point);if(i) context.lineTo(x,y);else context.moveTo(x,y);});
+          context.stroke();
+        }
       }
+      context.setLineDash([]);
       const marks=[...state.parcels.map(({id},i)=>[id,String(i+1),scenario.assignments[i]!=='door']),
         [state.school,'S',false],[station,'Hbf',false],[state.depot,'D',false]];
       for (const [id,label,assigned] of marks) {
@@ -306,7 +391,8 @@ const {geoMercator} = window.d3;
     });
     form.scenario.addEventListener('change',recalculate);
     form.radius.addEventListener('change',recalculate);
-    return {click,paint,recalculate};
+    for (const field of [form.efficiency,form.cost,form.fee]) field.addEventListener('input',updateComparison);
+    return {click,place,paint,recalculate};
   })();
 
   function draw() {
@@ -317,8 +403,14 @@ const {geoMercator} = window.d3;
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     ctx.scale(dpr, dpr);
-    projection = geoMercator().center(center).translate([width / 2, height / 2])
+    const flat = geoMercator().center(center).translate([width / 2, height / 2])
       .scale(Math.min(width / area, height / (0.177 * Math.PI / 180 / Math.cos(51.661 * Math.PI / 180))) * zoom);
+    const pitch = pitched ? .64 : 1;
+    projection = point => {
+      const [x,y] = flat(point);
+      return [x,height/2+(y-height/2)*pitch];
+    };
+    projection.invert = ([x,y]) => flat.invert([x,height/2+(y-height/2)/pitch]);
     const theme = getComputedStyle(root);
     const color = (name, fallback) => theme.getPropertyValue(name).trim() || theme.getPropertyValue(fallback).trim();
     ctx.fillStyle = color('--muted', '--background');
@@ -367,6 +459,10 @@ const {geoMercator} = window.d3;
       ctx.stroke(path);
     }
     ctx.globalAlpha = 1;
+    if (pitched && buildingIndex) {
+      const pixelsPerMeter=flat.scale()/(6371000*Math.cos(center[1]*Math.PI/180));
+      paintBuildings(ctx,projection,buildingIndex,width,height,pixelsPerMeter*1.35,zoom);
+    }
     ctx.font = (theme.getPropertyValue('--font-size-base').trim() || '14px') + ' system-ui';
     const boxes = [];
     function label(name, x, y, leader) {
@@ -435,16 +531,42 @@ const {geoMercator} = window.d3;
     else if (select.value) choose(Number(select.value), true);
   });
   root.querySelectorAll('[data-zoom]').forEach(button => button.addEventListener('click', () => {
-    zoom = Math.min(7, Math.max(.8, zoom * Number(button.dataset.zoom)));
+    zoom = Math.min(60, Math.max(.8, zoom * Number(button.dataset.zoom)));
     draw();
   }));
   root.querySelector('[data-reset]').addEventListener('click', () => {
+    pitched = false;
+    view3d.setAttribute('aria-pressed','false');
     center = [...home];
     zoom = 1;
     activeDistrict = '';
     select.value = '';
     detail.textContent = 'Select a district or landmark.';
     buttons.forEach(button => button.setAttribute('aria-pressed', 'false'));
+    draw();
+  });
+  view3d.addEventListener('click', async () => {
+    if (pitched) {
+      pitched = false;
+      if (previousView) ({center,zoom}=previousView);
+    } else {
+      view3d.disabled = true;
+      try {
+        if (!buildingIndex) buildingIndex = indexBuildings(await loadJSON('/data/buildings.json'));
+      } catch {
+        detail.textContent = 'Building data could not load. Try again to open the 3D view.';
+        return;
+      } finally {
+        view3d.disabled = false;
+      }
+      previousView = {center:[...center],zoom};
+      if (zoom < 9) {
+        center = [7.8114,51.6793];
+        zoom = 24;
+      }
+      pitched = true;
+    }
+    view3d.setAttribute('aria-pressed',String(pitched));
     draw();
   });
   canvas.addEventListener('pointerdown', event => {
