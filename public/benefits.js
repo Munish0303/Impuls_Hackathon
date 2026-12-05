@@ -1,7 +1,6 @@
 import {carriers, deliveryPartners} from './carrier-partners.js';
 import {pace, stopSeconds} from './vehicles.js';
 import {t, onLanguageChange, formatNumber as number, formatEuro} from './language.js';
-import './hero-map.js';
 
 const tonnes = kg => number(kg / 1000, kg < 100000 ? 1 : 0) + ' t';
 const set = (selector, text) => document.querySelectorAll(selector).forEach(element => { element.textContent = text; });
@@ -81,6 +80,13 @@ function renderHeadline() {
   set('[data-hero="cut"]', '−' + Math.round((1 - base.shared / base.separate) * 100) + '%');
   set('[data-hero="euro"]', formatEuro(Math.round(base.euro / 100) * 100));
   set('[data-hero="co2"]', tonnes(base.co2));
+  // Daily comparison card in the hero.
+  set('[data-day="separate"]', number(base.separate) + ' km');
+  set('[data-day="shared"]', number(base.shared) + ' km');
+  set('[data-day="km"]', '−' + number(base.separate - base.shared) + ' km');
+  set('[data-day="hours"]', '−' + number(base.hours / defaults.days, 1) + ' h');
+  set('[data-day="co2"]', '−' + number(base.co2 / defaults.days) + ' kg');
+  document.querySelector('[data-day-bar]')?.style.setProperty('--w', String(base.shared / base.separate));
   set('[data-env="km"]', number(base.savedKm) + ' km');
   set('[data-env="co2-km"]', tonnes(base.co2Km));
   set('[data-env="co2-ev"]', '+' + tonnes(base.co2Ev));

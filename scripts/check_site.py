@@ -37,7 +37,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     root = f'http://127.0.0.1:{server.server_port}'
 
     # ---- German default and in-place switching across both pages ----
-    page.goto(root + '/')
+    page.goto(root + '/vorteile/')
     assert page.locator('html').get_attribute('lang') == 'de'
     assert page.locator('h1').inner_text() == 'HAMM.Loop Logistics – das neutrale Bündelungs-Netzwerk für die letzte Meile in Hamm.'
     assert 'DHL' in page.locator('.hero .lede').inner_text()
@@ -438,22 +438,22 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     value.set_viewport_size({'width': 1280, 'height': 800})
     value.on('pageerror', lambda error: errors.append(str(error)))
     page.get_by_role('link', name='Benefits').click()
-    page.wait_for_url(root + '/')
+    page.wait_for_url(root + '/vorteile/')
     value.goto(root + '/demo')
     assert value.url == root + '/demo/'
-    value.goto(root + '/')
+    value.goto(root + '/vorteile/')
     assert value.locator('[data-hero="cut"]').inner_text() == '−50%'
     assert value.locator('[data-hero="euro"]').inner_text() == '€30,500'
     assert value.locator('[data-hero="co2"]').inner_text() == '19.4 t'
-    hero = value.locator('[data-hero-map]')
-    assert hero.locator('.layer-today .map-route').count() == 4
-    assert hero.locator('#today-dhl').count() == 1
-    assert hero.locator('.map-stops circle').count() == 48
-    value.get_by_role('button', name='Hamm Loop').click()
-    assert hero.get_attribute('data-view') == 'loop'
-    assert value.get_by_role('button', name='Hamm Loop').get_attribute('aria-pressed') == 'true'
-    value.get_by_role('button', name='Today: 4 carrier vans').click()
-    assert hero.get_attribute('data-view') == 'today'
+    assert value.locator('[data-hero-map]').count() == 0
+    assert value.locator('.day-title').inner_text() == 'One delivery day in Hamm-Mitte'
+    assert value.locator('[data-day="separate"]').inner_text() == '313 km'
+    assert value.locator('[data-day="shared"]').inner_text() == '157 km'
+    assert value.locator('[data-day="km"]').inner_text() == '−157 km'
+    assert value.locator('[data-day="co2"]').inner_text() == '−65 kg'
+    assert value.locator('.day-bar.is-today i').count() == 4
+    loop_share = value.evaluate("(i => i.offsetWidth / i.parentElement.offsetWidth)(document.querySelector('.day-bar.is-loop i'))")
+    assert abs(loop_share - 0.5) < 0.02, loop_share
     links = value.locator('.scenario-links a')
     assert [links.nth(i).get_attribute('href') for i in range(links.count())] == [
         '/demo/?scenario=ebikes', '/demo/?scenario=office', '/demo/?scenario=hbf', '/demo/?scenario=today']
@@ -482,7 +482,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     value.locator('.scenario-links a[href="/demo/?scenario=office"]').click()
     value.wait_for_url(root + '/demo/?scenario=office')
     value.wait_for_function("document.querySelector('[data-preset=\"office\"]').getAttribute('aria-pressed') === 'true'")
-    value.goto(root + '/')
+    value.goto(root + '/vorteile/')
     value.set_viewport_size({'width': 375, 'height': 812})
     assert value.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     assert value.evaluate("(w => w.scrollWidth <= w.clientWidth)(document.querySelector('.table-wrap'))")
@@ -614,9 +614,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     ideas = context.new_page()
     ideas.on('pageerror', lambda error: errors.append(str(error)))
     ideas.set_viewport_size({'width': 1200, 'height': 850})
-    ideas.goto(root + '/')
+    ideas.goto(root + '/vorteile/')
     ideas.get_by_role('link', name='Innovation', exact=True).first.click()
-    ideas.wait_for_url(root + '/ideen/')
+    ideas.wait_for_url(root + '/')
     ideas.get_by_role('button', name='Deutsch', exact=True).click()
     assert ideas.locator('h1').inner_text() == 'Das neutrale Bündelungs-Netzwerk für die letzte Meile in Hamm.'
     for anchor in ['kooperation', 'stadtrand', 'paketstationen', 'ladezonen', 'energie', 'studierende']:
@@ -624,8 +624,11 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
         assert ideas.locator(f'section#{anchor} h2').is_visible()
     hero_map = ideas.locator('[data-hero-map]')
     assert hero_map.locator('.layer-today .map-route').count() == 4
+    assert hero_map.locator('#today-dhl').count() == 1
+    assert hero_map.locator('.map-stops circle').count() == 48
     hero_map.get_by_role('button', name='Hamm Loop').click()
     assert hero_map.get_attribute('data-view') == 'loop'
+    assert hero_map.get_by_role('button', name='Hamm Loop').get_attribute('aria-pressed') == 'true'
     figures = ideas.locator('.idea-figure img')
     assert figures.count() == 6
     for i in range(6):
@@ -636,10 +639,12 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert ideas.locator('h1').inner_text() == 'The neutral consolidation network for the last mile in Hamm.'
     assert ideas.locator('#ladezonen h2').inner_text() == 'Curb access as the incentive.'
     assert ideas.title() == 'Idea and innovation · HAMM.Loop Logistics'
-    for page_url in ['/demo/', '/tracking/']:
+    for page_url in ['/demo/', '/tracking/', '/vorteile/']:
         ideas.goto(root + page_url)
-        assert ideas.locator('.site-nav a[href="/ideen/"]').count() == 1
+        assert ideas.locator('.site-nav a[href="/"]').count() == 1
+        assert ideas.locator('.site-nav a[href="/vorteile/"]').count() == 1
     ideas.goto(root + '/ideen/')
+    ideas.wait_for_url(root + '/')
     ideas.set_viewport_size({'width': 375, 'height': 850})
     assert ideas.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     ideas.close()

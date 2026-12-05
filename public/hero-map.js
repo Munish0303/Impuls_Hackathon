@@ -1,5 +1,6 @@
 // Hero map toggle, shared by the home page and the innovation page.
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (reduceMotion) document.querySelector('[data-loop]')?.pauseAnimations();
 
 // Hero map: the same 48 addresses with today's separate vans and with Hamm
 // Loop. Starts on today's vans, then alternates until a view is chosen.

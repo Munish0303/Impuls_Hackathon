@@ -8,11 +8,11 @@ An interactive map and delivery-route simulator for the Hammer Makeathon. Compar
 python -m http.server 8000 --directory public
 ```
 
-Open [localhost:8000](http://localhost:8000) for the Benefits page and [localhost:8000/demo/](http://localhost:8000/demo/) for the live route simulator. Both run in the browser with local data and do not need an API key.
+Open [localhost:8000](http://localhost:8000) for the home page (the innovation page), [localhost:8000/vorteile/](http://localhost:8000/vorteile/) for the Benefits page and [localhost:8000/demo/](http://localhost:8000/demo/) for the live route simulator. Both run in the browser with local data and do not need an API key.
 
 On Windows with Edge and Python Playwright installed, run `python scripts/check_site.py` to check the real-life scenarios, route calculations, carrier selection, map focus, mobile layout and the home page.
 
-The sample round and the home page map are generated from the data in `public/data/`. After changing that data, rebuild them in this order:
+The sample round and the home page route map are generated from the data in `public/data/`. After changing that data, rebuild them in this order:
 
 ```sh
 python scripts/build_scenarios.py
@@ -23,13 +23,13 @@ The city-wide network section uses `public/data/network.json`, built separately 
 
 ## Benefits page
 
-The home page, [localhost:8000](http://localhost:8000), explains the Challenge 3 idea ("One City, Many Carriers") as a normal scrolling page. The hero map shows the demo's 48 sample addresses on central Hamm's real streets, switching between today's four carrier vans and the Hamm Loop feeder van with cargo e-bikes. The page covers what we provide, four real-life scenarios that open the demo directly, how carriers save money (with a fair cost split worked through for the demo round), how the service cuts CO₂, a savings calculator, and who builds, uses and pays for it. The header links it with the live demo.
+The Benefits page, [localhost:8000/vorteile/](http://localhost:8000/vorteile/), explains the Challenge 3 idea ("One City, Many Carriers") as a normal scrolling page. Its hero card compares one delivery day in Hamm-Mitte: four separate carrier rounds against one consolidated round, with the kilometres, driving time and CO₂ saved per day. The card's figures come from the same savings model as the calculator below it. The page covers what we provide, four real-life scenarios that open the demo directly, how carriers save money (with a fair cost split worked through for the demo round), how the service cuts CO₂, a savings calculator, and who builds, uses and pays for it. The header links it with the live demo.
 
 The calculator estimates tour length as 0.7124 × 1.3 × √(stops × area), using Beardwood–Halton–Hammersley with a factor for real roads. *K* equal-volume carriers covering the same area therefore drive √*K* times as far as one shared route. The default uses the rounded planning estimate of 5,000 shipments per day in Hamm-Mitte and converts it to 2,625 stops using the 2018 ICEM ratio. The headline, environment figures and daily cost split use the full-volume scenario for four carriers. The Hbf estimate uses separate assumptions for locker eligibility, uptake and failed first attempts. Depot-to-area driving, driver wages and locker rent are left out. The page lists the sources and assumptions.
 
 ## Innovation page
 
-`/ideen/` ("Idee und Innovation", linked as *Innovation* in every header) sets out the concept behind Hamm Loop in six building blocks. Each has its arguments, the figures that back them and what it needs:
+The home page, `/` ("Idee und Innovation", linked as *Innovation* in every header), sets out the concept behind Hamm Loop in six building blocks. Each has its arguments, the figures that back them and what it needs:
 
 - **Why carriers cooperate:** carriers keep their profitable routes outside the centre. Hamm Loop takes over the high-cost city-centre stops, bundles several carriers on one route and bills a share of each carrier's saving.
 - **Consolidation on the city edge:** parcels are sorted into trailers by bike route at a site near the motorway. E-vans shuttle the trailers to transfer points, where cargo e-bikes hitch up and deliver. No sorting space is needed in the centre.
@@ -38,7 +38,7 @@ The calculator estimates tour length as 0.7124 × 1.3 × √(stops × area), usi
 - **The microhub as an energy node:** solar on the roof, daytime charging and the fleet as overnight storage, with the IfSK as a research partner.
 - **Jobs for students:** flexible cargo bike, sorting and planning shifts. Pedal-assisted cargo bikes up to 25 km/h need no driving licence.
 
-The page is static: German by default, with English from `site-copy.js`. Styles are in `public/ideas.css`, on top of `benefits.css`. The page opens with the same animated route map as the home page; `scripts/build_hero_map.py` writes it into both pages and `public/hero-map.js` runs the toggle on both. Every section has an illustration in `public/img/ideen/` (WebP), taken from the team's pitch graphics. The overview graphic in the carrier section keeps its speech bubbles; in the others, headlines, logos and labels were removed by cropping and filling.
+The page is static: German by default, with English from `site-copy.js`. Styles are in `public/ideas.css`, on top of `benefits.css`. The page opens with the animated route map: the demo's 48 sample addresses on central Hamm's real streets, switching between today's four carrier vans and the Hamm Loop feeder van with cargo e-bikes. `scripts/build_hero_map.py` writes it into the page and `public/hero-map.js` runs the toggle. The old `/ideen/` address redirects to `/`. Every section has an illustration in `public/img/ideen/` (WebP), taken from the team's pitch graphics. The overview graphic in the carrier section keeps its speech bubbles; in the others, headlines, logos and labels were removed by cropping and filling.
 
 ## Deploy from GitHub to Vercel
 

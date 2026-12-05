@@ -695,5 +695,17 @@ export const englishCopy = {
   "Das Mikrodepot bei Tag mit Solarstrom vom Dach für Fahrzeuge und Ladesäulen, und bei Nacht mit E-Transportern, die Strom an das Gebäude abgeben.": "The microhub by day, with solar power from the roof feeding vehicles and chargers, and by night, with e-vans supplying power to the building.",
   "Eine Studentin sortiert nach der Vorlesung Pakete im Mikrodepot, ein Student fährt mit dem E-Lastenrad aus.": "After lectures, one student sorts parcels at the microhub while another sets off on a cargo e-bike.",
   "Ein HAMM.Loop-Lastenrad hält in einer reservierten Ladezone vor Bäckerei und Buchhandlung, der Zusteller hat nur einen kurzen Fußweg.": "A HAMM.Loop cargo bike stops in a reserved loading zone outside a bakery and a bookshop, leaving the courier only a short walk.",
-  "Der gemeinsame HAMM.Loop-Hub mit Solardach am Rand der Altstadt: Empfänger holen Pakete an neutralen Stationen ab, E-Lastenräder beliefern die Innenstadt.": "The shared HAMM.Loop hub with a solar roof at the edge of the old town: recipients collect parcels from neutral lockers while cargo e-bikes deliver to the city centre."
+  "Der gemeinsame HAMM.Loop-Hub mit Solardach am Rand der Altstadt: Empfänger holen Pakete an neutralen Stationen ab, E-Lastenräder beliefern die Innenstadt.": "The shared HAMM.Loop hub with a solar roof at the edge of the old town: recipients collect parcels from neutral lockers while cargo e-bikes deliver to the city centre.",
+  "Ein Zustelltag in Hamm-Mitte": "One delivery day in Hamm-Mitte",
+  "Dieselben Pakete, dieselben Adressen": "The same parcels, the same addresses",
+  "Heute": "Today",
+  "4 Paketdienste, 4 eigene Touren": "4 carriers, 4 separate rounds",
+  "Mit HAMM.Loop": "With HAMM.Loop",
+  "1 gebündelte Tour mit E-Lastenrädern": "1 consolidated round with cargo e-bikes",
+  "weniger Fahrstrecke pro Tag": "less driving per day",
+  "weniger Fahrzeit pro Tag": "less driving time per day",
+  "weniger CO₂ pro Tag": "less CO₂ per day",
+  "Eine Tour statt vier": "One round instead of four",
+  "Mit eigenen Annahmen rechnen →": "Try your own assumptions →",
+  "Weiter zur Startseite": "Go to the home page"
 };
