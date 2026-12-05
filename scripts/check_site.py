@@ -475,9 +475,31 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
         value.get_by_role('button', name='Nächster Schritt').click()
     assert tracking_status.inner_text() == 'An der Haustür zugestellt'
     assert value.locator('[data-tracking-number]').inner_text() == 'LOOP-1048'
+    assert value.locator('.live-legend [data-live-locker]').is_hidden()
     value.get_by_role('button', name='Verpasst → DHL Packstation', exact=False).click()
     assert value.locator('[data-tracking-carrier]').inner_text() == 'DHL'
     assert tracking_status.inner_text() == 'Paket beim Versanddienst'
+
+    # Route playback moves the marker, pauses cleanly and waits for pickup.
+    assert value.locator('.live-legend [data-live-locker]').is_visible()
+    value.get_by_role('button', name='Nächster Schritt').click()
+    marker = value.locator('[data-live-marker]')
+    initial_marker = marker.get_attribute('transform')
+    value.get_by_role('button', name='Route abspielen').click()
+    value.wait_for_function(
+        "initial => document.querySelector('[data-live-marker]').getAttribute('transform') !== initial", arg=initial_marker)
+    value.get_by_role('button', name='Route pausieren').click()
+    paused_marker = marker.get_attribute('transform')
+    value.evaluate('() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+    assert marker.get_attribute('transform') == paused_marker
+    value.get_by_role('button', name='English', exact=True).click()
+    assert marker.get_attribute('transform') == paused_marker
+    value.get_by_role('button', name='Play route').click()
+    value.wait_for_function("document.querySelector('#tracking-status').textContent === 'Ready to collect'")
+    assert marker.get_attribute('transform') == 'translate(429.00 184.00)'
+    assert pickup_notice.is_visible()
+    assert value.get_by_role('button', name='Simulate pickup').is_visible()
+    assert value.get_by_role('button', name='Replay route').is_visible()
 
     assert not errors, errors
     print('Simulator, home page, mobile layout and customer tracking passed.')

@@ -45,6 +45,34 @@
 .tracking-history { padding: clamp(18px, 3vw, 28px); }
 .tracking-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
 .tracking-heading p { color: var(--muted-foreground); font-size: .8125rem; }
+.live-route { display: grid; gap: 12px; margin-bottom: 24px; }
+.live-route .tracking-heading { align-items: center; }
+.live-route .tracking-heading button { min-height: 44px; }
+.live-route-map { overflow: hidden; border: 1px solid #D5E0DD; border-radius: 14px; background: #E8EEE9; }
+.live-route-map svg { display: block; width: 100%; height: auto; }
+.live-park { fill: #D4E5CE; }
+.live-river { fill: none; stroke: #B5D9E7; stroke-width: 24; }
+.live-roads { fill: none; stroke: #F9FBF8; stroke-width: 9; }
+.live-road-edges { fill: none; stroke: #D6E0D9; stroke-width: 2; }
+.live-path-base, .live-path-out, .live-path-redirect {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 7;
+}
+.live-path-base { stroke: #809B92; opacity: .46; stroke-dasharray: 2 11; }
+.live-path-out, .live-path-redirect { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.live-path-out { stroke: var(--mint-ink); }
+.live-path-redirect { stroke: #956000; }
+.live-landmark { fill: #fff; stroke: var(--mint-ink); stroke-width: 2; }
+.live-locker-pin { stroke: #956000; }
+.live-route-map text { fill: var(--foreground); font: 800 14px Inter, sans-serif; }
+.live-parcel circle { fill: var(--navy); stroke: #fff; stroke-width: 2; }
+.live-parcel path { fill: none; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
+.live-route-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.live-legend { display: flex; flex-wrap: wrap; gap: 4px 24px; padding-left: 1.25rem; margin: 0; color: var(--muted-foreground); font-size: .8125rem; }
+.live-legend li::marker { color: var(--mint-ink); font-weight: 800; }
+[data-live-eta] { color: var(--foreground); font-size: .8125rem; font-weight: 750; }
 .tracking-timeline { display: grid; margin: 12px 0 20px; padding: 0; list-style: none; }
 .tracking-timeline li { position: relative; min-height: 40px; padding: 8px 0 8px 26px; }
 .tracking-timeline li:not(:last-child)::after {
