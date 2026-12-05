@@ -40,6 +40,17 @@ The home page, `/` ("Idee und Innovation", linked as *Innovation* in every heade
 
 The page is static: German by default, with English from `site-copy.js`. Styles are in `public/ideas.css`, on top of `benefits.css`. The page opens with the animated route map: the demo's 48 sample addresses on central Hamm's real streets, switching between today's four carrier vans and the Hamm Loop feeder van with cargo e-bikes. `scripts/build_hero_map.py` writes it into the page and `public/hero-map.js` runs the toggle. The old `/ideen/` address redirects to `/`. Every section has an illustration in `public/img/ideen/` (WebP), taken from the team's pitch graphics. The overview graphic in the carrier section keeps its speech bubbles; in the others, headlines, logos and labels were removed by cropping and filling.
 
+## Tracking page
+
+[localhost:8000/tracking/](http://localhost:8000/tracking/) shows how a customer follows a parcel that HAMM.Loop delivers for the original carrier. Two sample shipments play through: a doorstep delivery (`LOOP-1048`) and a missed DHL attempt that goes on to a DHL Packstation (`LOOP-1086`).
+
+Until the parcel arrives, the customer can choose how to receive it:
+
+- **To the door in a time window.** Any time of day, or a two-hour window between 8:00 and 20:00. With a window chosen, the demo assumes someone is home, so the missed attempt drops out of the history.
+- **To a neutral parcel station.** Four example stations near the delivery address, with walking times. The live route then goes to the station (P on the map), the history shows "In Ihrer Paketstation" with a pickup code, and the doorstep and DHL steps drop out.
+
+The choice locks once the delivery or delivery attempt has happened. Choices are kept per shipment while the page is open; nothing is stored or sent.
+
 ## Deploy from GitHub to Vercel
 
 1. Push this folder to a GitHub repository.

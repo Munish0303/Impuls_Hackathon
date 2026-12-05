@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Die interaktive Tracking-Demo von HAMM.Loop Logistics zeigt eine Haustürzustellung und die Abholung an einer DHL Packstation.">
+  <meta name="description" content="Die interaktive Tracking-Demo von HAMM.Loop Logistics zeigt eine Haustürzustellung mit Wunschzeitfenster, die Zustellung an eine neutrale Paketstation und die Abholung an einer DHL Packstation.">
   <link rel="icon" href="/route-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/tracking.css">
@@ -88,18 +88,28 @@
                 <path class="live-river" d="M-25 34C71 24 121 117 211 115S346 56 422 73 486 109 572 78"/>
                 <path class="live-roads" d="M-12 165 136 161 239 151 352 115 552 107M-10 202 153 197 287 168 370 165 471 131 552 137M74 230 78 129 111 92 133 -12M183 230 191 125 219 76 213 -10M322 230 321 166 293 122 285 77 300 -12M436 230 422 149 420 59 438 -10M499 230 490 157 521 104 519 -10M133 39 272 33 416 43 549 35M142 73 243 67 368 45 423 63 555 53M18 127 77 128 133 145 197 144 267 128"/>
                 <path class="live-road-edges" d="M-12 165 136 161 239 151 352 115 552 107M183 230 191 125 219 76 213 -10M436 230 422 149 420 59 438 -10"/>
-                <path class="live-path-base" d="M81 161 136 161 191 156 192 127 219 76 269 64 316 52 381 46"/>
-                <path class="live-path-out" data-live-out pathLength="1" d="M81 161 136 161 191 156 192 127 219 76 269 64 316 52 381 46"/>
+                <g data-live-door>
+                  <path class="live-path-base" d="M81 161 136 161 191 156 192 127 219 76 269 64 316 52 381 46"/>
+                  <path class="live-path-out" data-live-out pathLength="1" d="M81 161 136 161 191 156 192 127 219 76 269 64 316 52 381 46"/>
+                </g>
                 <g data-live-locker>
                   <path class="live-path-base" d="M381 46 416 44 420 59 422 149 429 184"/>
                   <path class="live-path-redirect" data-live-redirect pathLength="1" d="M381 46 416 44 420 59 422 149 429 184"/>
                   <circle class="live-landmark live-locker-pin" cx="429" cy="184" r="13"/>
                   <text x="429" y="185" text-anchor="middle" dominant-baseline="central">3</text>
                 </g>
+                <g data-live-station>
+                  <path class="live-path-base" d="M81 161 136 161 133 145 197 144 267 128"/>
+                  <path class="live-path-station" data-live-station-path pathLength="1" d="M81 161 136 161 133 145 197 144 267 128"/>
+                  <circle class="live-landmark live-station-pin" cx="267" cy="128" r="13"/>
+                  <text x="267" y="129" text-anchor="middle" dominant-baseline="central">P</text>
+                </g>
                 <circle class="live-landmark" cx="81" cy="161" r="13"/>
                 <text x="81" y="162" text-anchor="middle" dominant-baseline="central">1</text>
-                <circle class="live-landmark" cx="381" cy="46" r="13"/>
-                <text x="381" y="47" text-anchor="middle" dominant-baseline="central">2</text>
+                <g data-live-door>
+                  <circle class="live-landmark" cx="381" cy="46" r="13"/>
+                  <text x="381" y="47" text-anchor="middle" dominant-baseline="central">2</text>
+                </g>
                 <g class="live-parcel" data-live-marker transform="translate(81 161)">
                   <circle r="16"/>
                   <path d="M-7 -4 -1 -7 7 -4V5L0 8 -7 5ZM-7 -4 0 -1 7 -4M0 -1V8"/>
@@ -109,10 +119,55 @@
             <div class="live-route-footer">
               <ol class="live-legend">
                 <li>Umschlagpunkt</li>
-                <li>Haustür</li>
+                <li data-live-door>Haustür</li>
+                <li class="is-station" data-live-station>Neutrale Paketstation</li>
                 <li data-live-locker>DHL Packstation</li>
               </ol>
               <p data-live-eta></p>
+            </div>
+          </section>
+
+          <section class="tracking-prefs" data-prefs aria-labelledby="prefs-title">
+            <div class="tracking-heading">
+              <h3 id="prefs-title">Wie möchten Sie Ihr Paket erhalten?</h3>
+              <p data-prefs-lock></p>
+            </div>
+            <fieldset class="prefs-modes">
+              <legend class="sr-only">Zustellart</legend>
+              <label class="prefs-mode">
+                <input type="radio" name="prefs-mode" value="door" checked>
+                <span><strong>An die Haustür</strong><small>Sie wählen ein Zeitfenster</small></span>
+              </label>
+              <label class="prefs-mode">
+                <input type="radio" name="prefs-mode" value="station">
+                <span><strong>An eine neutrale Paketstation</strong><small>Abholen, wann es Ihnen passt, rund um die Uhr</small></span>
+              </label>
+            </fieldset>
+            <fieldset class="prefs-group" data-prefs-door>
+              <legend>Zeitfenster am Zustelltag</legend>
+              <div class="prefs-windows">
+                <label><input type="radio" name="prefs-window" value="" checked><span>Ganztägig</span></label>
+                <label><input type="radio" name="prefs-window" value="8-10"><span>8–10 Uhr</span></label>
+                <label><input type="radio" name="prefs-window" value="10-12"><span>10–12 Uhr</span></label>
+                <label><input type="radio" name="prefs-window" value="12-14"><span>12–14 Uhr</span></label>
+                <label><input type="radio" name="prefs-window" value="14-16"><span>14–16 Uhr</span></label>
+                <label><input type="radio" name="prefs-window" value="16-18"><span>16–18 Uhr</span></label>
+                <label><input type="radio" name="prefs-window" value="18-20"><span>18–20 Uhr</span></label>
+              </div>
+            </fieldset>
+            <fieldset class="prefs-group" data-prefs-station hidden>
+              <legend>Paketstationen in der Nähe Ihrer Lieferadresse</legend>
+              <div class="prefs-stations">
+                <label><input type="radio" name="prefs-station" value="hbf" checked><span><strong>Hamm Hauptbahnhof</strong><small>Willy-Brandt-Platz</small></span><em>6 Min. zu Fuß</em></label>
+                <label><input type="radio" name="prefs-station" value="supermarkt"><span><strong>Supermarkt Innenstadt</strong><small>Am Eingang, im Vorraum</small></span><em>8 Min. zu Fuß</em></label>
+                <label><input type="radio" name="prefs-station" value="hshl"><span><strong>Hochschule Hamm-Lippstadt</strong><small>Campus Hamm, Foyer</small></span><em>12 Min. zu Fuß</em></label>
+                <label><input type="radio" name="prefs-station" value="fitness"><span><strong>Fitnessstudio Hamm-Westen</strong><small>Eingangsbereich</small></span><em>15 Min. zu Fuß</em></label>
+              </div>
+              <p class="prefs-note">Beispielstandorte. Die Stationen sind anbieterneutral: Pakete aller Paketdienste kommen in dieselbe Station.</p>
+            </fieldset>
+            <div class="prefs-actions">
+              <button type="button" class="primary" data-prefs-save>Wunsch speichern</button>
+              <p class="prefs-confirm" role="status" data-prefs-confirm></p>
             </div>
           </section>
 

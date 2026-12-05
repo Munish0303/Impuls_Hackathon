@@ -108,8 +108,44 @@
   background: #FFF7E4;
   font-size: .9rem;
 }
+.live-path-station { fill: none; stroke: #7C3AED; stroke-linecap: round; stroke-linejoin: round; stroke-width: 7; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.live-station-pin { stroke: #7C3AED; }
+.live-legend li.is-station::marker { content: "P  "; color: #7C3AED; }
+
+/* Delivery choice: doorstep window or a neutral parcel station. */
+.tracking-prefs { display: grid; gap: 14px; margin-bottom: 24px; padding: clamp(16px, 2.4vw, 22px); border: 1px solid var(--line); border-radius: 16px; background: #F8FAFC; }
+.tracking-prefs fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.prefs-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.prefs-mode { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 14px; border: 1.5px solid var(--control-line); border-radius: 12px; background: #fff; cursor: pointer; }
+.prefs-mode input { margin-top: 3px; accent-color: var(--mint-ink); }
+.prefs-mode span { display: grid; gap: 2px; }
+.prefs-mode small { color: var(--muted-foreground); font-size: .8125rem; }
+.prefs-mode:has(input:checked) { border-color: var(--mint-ink); box-shadow: 0 0 0 3px #14967F1f; }
+.prefs-group { display: grid; gap: 8px; }
+.prefs-group legend { margin-bottom: 8px; font-size: .875rem; font-weight: 700; }
+.prefs-windows { display: flex; flex-wrap: wrap; gap: 8px; }
+.prefs-windows label { position: relative; cursor: pointer; }
+.prefs-windows input, .prefs-stations input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.prefs-windows span { display: inline-block; padding: 8px 14px; border: 1.5px solid var(--control-line); border-radius: 999px; background: #fff; font-size: .875rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.prefs-windows input:checked + span { border-color: var(--mint-ink); background: var(--mint-ink); color: #fff; }
+.prefs-stations { display: grid; gap: 8px; }
+.prefs-stations label { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1.5px solid var(--control-line); border-radius: 12px; background: #fff; cursor: pointer; }
+.prefs-stations label span { display: grid; gap: 1px; padding-left: 26px; position: relative; }
+.prefs-stations label span::before { content: "P"; position: absolute; left: 0; top: 2px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: #7C3AED; color: #fff; font: 800 .6875rem/1 Inter, sans-serif; }
+.prefs-stations small { color: var(--muted-foreground); font-size: .8125rem; }
+.prefs-stations em { flex: none; color: var(--muted-foreground); font-size: .8125rem; font-style: normal; font-weight: 650; }
+.prefs-stations label:has(input:checked) { border-color: #7C3AED; box-shadow: 0 0 0 3px #7C3AED1f; }
+.prefs-windows input:focus-visible + span, .prefs-stations label:has(input:focus-visible), .prefs-mode:has(input:focus-visible) { outline: 2px solid var(--navy); outline-offset: 2px; }
+.prefs-note { color: var(--muted-foreground); font-size: .8125rem; }
+.prefs-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.prefs-actions button { min-height: 44px; }
+.prefs-confirm { color: var(--mint-ink); font-size: .875rem; font-weight: 700; }
+.tracking-prefs:has(input:disabled) label { cursor: default; opacity: .65; }
+.tracking-summary[data-stage="stored"] h2 { color: #DDD0FF; }
+
 .tracking-partnership { display: grid; gap: 10px; margin-top: 20px; }
 .tracking-partnership p { max-width: 83ch; color: var(--muted-foreground); }
 @media (max-width: 760px) {
   .tracking-layout { grid-template-columns: minmax(0, 1fr); }
+  .prefs-modes { grid-template-columns: minmax(0, 1fr); }
 }

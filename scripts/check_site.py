@@ -558,6 +558,45 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert value.get_by_role('button', name='Simulate pickup').is_visible()
     assert value.get_by_role('button', name='Replay route').is_visible()
 
+    # Delivery choice: a time window skips the missed attempt; a station replaces the doorstep.
+    value.get_by_role('button', name='Simulate pickup').click()
+    assert value.locator('[data-prefs-save]').is_disabled()
+    value.get_by_role('button', name='Restart demo').click()
+    prefs = value.locator('[data-prefs]')
+    assert prefs.get_by_role('heading').inner_text() == 'How would you like to receive your parcel?'
+    prefs.locator('.prefs-windows label', has_text='16:00–18:00').click()
+    prefs.get_by_role('button', name='Save my choice').click()
+    assert value.locator('[data-prefs-confirm]').inner_text() == 'Saved: doorstep delivery, 16:00–18:00.'
+    assert value.locator('.tracking-timeline li').all_text_contents() == [
+        'Shipment received', 'Out for delivery in Hamm', 'Delivered to your doorstep']
+    value.get_by_role('button', name='Next step').click()
+    assert '16:00–18:00' in value.locator('[data-tracking-description]').inner_text()
+    prefs.get_by_text('To a neutral parcel station').click()
+    assert prefs.locator('[data-prefs-station]').is_visible()
+    assert prefs.locator('[data-prefs-door]').is_hidden()
+    prefs.locator('.prefs-stations label', has_text='Hamm-Lippstadt').click()
+    prefs.get_by_role('button', name='Save my choice').click()
+    assert value.locator('.tracking-timeline li').all_text_contents() == [
+        'Shipment received', 'Out for delivery in Hamm', 'In your parcel station', 'Parcel collected']
+    assert 'Hamm-Lippstadt University' in value.locator('[data-tracking-description]').inner_text()
+    assert value.locator('.live-legend [data-live-station]').is_visible()
+    assert value.locator('.live-legend [data-live-door]').is_hidden()
+    assert value.locator('.live-legend [data-live-locker]').is_hidden()
+    value.get_by_role('button', name='Next step').click()
+    assert tracking_status.inner_text() == 'In your parcel station'
+    assert '4821' in value.locator('[data-tracking-description]').inner_text()
+    assert value.locator('[data-live-marker]').get_attribute('transform') == 'translate(267.00 128.00)'
+    assert prefs.get_by_role('button', name='Save my choice').is_disabled()
+    value.get_by_role('button', name='Deutsch', exact=True).click()
+    assert tracking_status.inner_text() == 'In Ihrer Paketstation'
+    assert 'Hochschule Hamm-Lippstadt' in value.locator('[data-tracking-description]').inner_text()
+    value.get_by_role('button', name='Abholung simulieren').click()
+    assert tracking_status.inner_text() == 'Paket abgeholt'
+    value.get_by_role('button', name='English', exact=True).click()
+    value.set_viewport_size({'width': 375, 'height': 812})
+    assert value.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    value.set_viewport_size({'width': 1280, 'height': 800})
+
     # ---- City-wide network section on the demo page ----
     net = context.new_page()
     net.on('pageerror', lambda error: errors.append(str(error)))
