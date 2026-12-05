@@ -459,10 +459,8 @@ summary { color: var(--primary); cursor: pointer; font-size: .875rem; font-weigh
   border-radius: 999px;
   background: #14967F1f;
   color: var(--mint-ink);
-  font-size: .6875rem;
-  font-weight: 750;
-  letter-spacing: .04em;
-  text-transform: uppercase;
+  font-size: .75rem;
+  font-weight: 700;
 }
 
 /* ---- Scenario story --------------------------------------------------------- */
@@ -471,13 +469,11 @@ summary { color: var(--primary); cursor: pointer; font-size: .875rem; font-weigh
 .scenario-story h2 { font-size: 1.15rem; letter-spacing: -.015em; }
 .scenario-story p { color: var(--muted-foreground); font-size: .875rem; }
 .scenario-story .story-kicker {
-  color: var(--coral-ink);
+  color: var(--mint-ink);
   font-family: var(--display-font);
-  font-stretch: 125%;
-  font-size: .6875rem;
-  font-weight: 750;
-  letter-spacing: .1em;
-  text-transform: uppercase;
+  font-stretch: 110%;
+  font-size: .8125rem;
+  font-weight: 700;
 }
 .data-notes { display: grid; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; font-size: .8125rem; }
 .data-notes li { position: relative; padding-left: 16px; color: var(--muted-foreground); }

@@ -148,13 +148,27 @@ main {
 
 .workspace-heading { display: grid; gap: 6px; padding-block: clamp(24px, 3vw, 40px) 22px; }
 .workspace-heading .eyebrow {
-  color: var(--coral-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  justify-self: start;
+  color: var(--navy);
   font-family: var(--display-font);
-  font-stretch: 125%;
-  font-size: .8125rem;
-  font-weight: 750;
-  letter-spacing: .1em;
-  text-transform: uppercase;
+  font-stretch: 112%;
+  font-size: .9375rem;
+  font-weight: 700;
+}
+.workspace-heading .eyebrow::before {
+  content: "";
+  flex: none;
+  width: 34px;
+  height: 14px;
+  background:
+    linear-gradient(var(--coral), var(--coral)) 0 0 / 22px 3px,
+    linear-gradient(var(--amber), var(--amber)) 0 50% / 22px 3px,
+    linear-gradient(var(--mint), var(--mint)) 0 100% / 22px 3px,
+    linear-gradient(var(--navy), var(--navy)) 100% 50% / 11px 4px;
+  background-repeat: no-repeat;
 }
 .workspace-heading h1 {
   font-size: clamp(2.1rem, 3.8vw, 3.2rem);
@@ -221,10 +235,14 @@ input[type=checkbox] { margin: .25em 0 0; flex: none; accent-color: var(--mint-i
   .workspace-heading p { font-size: .9375rem; }
 }
 @media (max-width: 520px) {
-  .masthead-inner { flex-wrap: wrap; }
+  /* Logo and language on the first row, page links on their own row below. */
+  .masthead-inner { flex-wrap: wrap; row-gap: 6px; padding-block: 8px 10px; }
+  .language-switch { order: 2; margin-left: auto; }
+  .site-nav { order: 3; flex: 1 0 100%; margin-left: 0; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .site-nav .nav-cta { margin-left: auto; }
 }
 @media (max-width: 420px) {
-  .brand-logo { height: 28px; }
+  .brand-logo { height: 34px; }
   .site-nav a { padding-inline: .4rem; }
 }
 @media (prefers-reduced-motion: reduce) {

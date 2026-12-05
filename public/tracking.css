@@ -4,7 +4,8 @@
   margin-bottom: 12px;
   font-size: clamp(2.4rem, 5vw, 4.5rem);
   font-weight: 850;
-  letter-spacing: -.045em;
+  font-stretch: 114%;
+  letter-spacing: -.035em;
   line-height: 1;
   overflow-wrap: anywhere;
 }
@@ -23,6 +24,7 @@
 .tracking-input { display: flex; gap: 8px; }
 .tracking-input input { min-width: 0; width: 100%; }
 .tracking-input button, .tracking-controls button { min-height: 44px; }
+.tracking-input button { flex: none; padding-inline: 1rem; }
 .tracking-examples { display: grid; gap: 8px; }
 .tracking-examples button { display: grid; gap: 2px; padding: 10px 12px; text-align: left; }
 .tracking-examples span, .tracking-lookup p { color: var(--muted-foreground); font-size: .875rem; }
