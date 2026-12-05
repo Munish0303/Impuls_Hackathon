@@ -57,8 +57,18 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert benefits.locator('h3').all_text_contents() == [
         'Gebündelte Zustellung', 'Innenstadtzugang', 'Weniger Fehlzustellungen',
         'Fahrermangel', 'Skalierbarkeit', 'Markenreputation',
+        'Neutralität – Datensicherheit und Markenidentität',
     ]
-    stakeholders = page.locator('.stakeholder-benefits')
+    assert benefits.get_by_role('link', name='So funktioniert die neutrale Zustellung').get_attribute('href') == '#neutrality'
+    neutrality = page.locator('#neutrality')
+    assert neutrality.locator('h4').all_text_contents() == [
+        'Datenschutz und Vertraulichkeit', 'Markenidentität und Sichtbarkeit', 'Kundenvertrauen und Markenkontinuität',
+    ]
+    photos = neutrality.locator('img')
+    assert photos.count() == 2
+    photos.evaluate_all("(images) => images.forEach(image => { image.loading = 'eager'; })")
+    page.wait_for_function("Array.from(document.querySelectorAll('#neutrality img')).every(image => image.naturalWidth === 1280)")
+    stakeholders = page.locator('#partners > .wrap > .stakeholder-benefits')
     assert stakeholders.locator('h4').all_text_contents() == [
         'Betreiber', 'Stadt und Umwelt', 'Empfänger und lokale Arbeitskräfte',
     ]
@@ -82,8 +92,13 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.locator('[data-hbf-retry="dedicated"]').inner_text() == '≈ 0.0 km · 0 min'
     assert benefits.locator('h3').all_text_contents() == [
         'Consolidated delivery', 'City-centre access', 'Fewer failed deliveries',
-        'Driver shortages', 'Scalability', 'Brand reputation',
+        'Driver shortages', 'Scalability', 'Brand reputation', 'Neutrality – data security and brand identity',
     ]
+    assert neutrality.locator('h4').all_text_contents() == [
+        'Data protection and confidentiality', 'Brand identity and visibility', 'Customer trust and brand continuity',
+    ]
+    assert photos.first.get_attribute('alt').startswith('White HAMM.Loop delivery van')
+    assert neutrality.get_by_role('link', name='See an example in customer tracking').get_attribute('href') == '/tracking/'
     assert stakeholders.locator('h4').all_text_contents() == [
         'Operator', 'City and environment', 'Recipients and local workers',
     ]
