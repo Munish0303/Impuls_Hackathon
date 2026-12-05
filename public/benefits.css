@@ -74,8 +74,8 @@ html { scroll-behavior: smooth; }
 
 /* ---------- Header links ---------- */
 .page-link { display: none; }
-@media (min-width: 1220px) { .site-nav .page-link { display: inline-block; } }
-@media (1220px <= width <= 1360px) { .value-page .site-nav a { padding-inline: .62rem; } }
+@media (min-width: 1320px) { .site-nav .page-link { display: inline-block; } }
+@media (1320px <= width <= 1440px) { .value-page .site-nav a { padding-inline: .62rem; } }
 
 /* ---------- Hero ---------- */
 .hero {

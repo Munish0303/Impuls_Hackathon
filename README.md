@@ -19,11 +19,26 @@ python scripts/build_scenarios.py
 python scripts/build_hero_map.py
 ```
 
+The city-wide network section uses `public/data/network.json`, built separately by `python scripts/build_network.py`.
+
 ## Benefits page
 
 The home page, [localhost:8000](http://localhost:8000), explains the Challenge 3 idea ("One City, Many Carriers") as a normal scrolling page. The hero map shows the demo's 48 sample addresses on central Hamm's real streets, switching between today's four carrier vans and the Hamm Loop feeder van with cargo e-bikes. The page covers what we provide, four real-life scenarios that open the demo directly, how carriers save money (with a fair cost split worked through for the demo round), how the service cuts CO₂, a savings calculator, and who builds, uses and pays for it. The header links it with the live demo.
 
 The calculator estimates tour length as 0.7124 × 1.3 × √(stops × area), using Beardwood–Halton–Hammersley with a factor for real roads. *K* equal-volume carriers covering the same area therefore drive √*K* times as far as one shared route. The default uses the rounded planning estimate of 5,000 shipments per day in Hamm-Mitte and converts it to 2,625 stops using the 2018 ICEM ratio. The headline, environment figures and daily cost split use the full-volume scenario for four carriers. The Hbf estimate uses separate assumptions for locker eligibility, uptake and failed first attempts. Depot-to-area driving, driver wages and locker rent are left out. The page lists the sources and assumptions.
+
+## Innovation page
+
+`/ideen/` ("Idee und Innovation", linked as *Innovation* in every header) sets out the concept behind Hamm Loop in six building blocks. Each has its arguments, the figures that back them and what it needs:
+
+- **Why carriers cooperate:** carriers keep their profitable routes outside the centre. Hamm Loop takes over the high-cost city-centre stops, bundles several carriers on one route and bills a share of each carrier's saving.
+- **Consolidation on the city edge:** parcels are sorted into trailers by bike route at a site near the motorway. E-vans shuttle the trailers to transfer points, where cargo e-bikes hitch up and deliver. No sorting space is needed in the centre.
+- **Neutral parcel lockers:** unstaffed, carrier-neutral lockers and kiosks at third places (universities, gyms, the station, supermarkets) that recipients opt into as their delivery address. They cut failed trips and return trips.
+- **Curb access as the incentive:** the city reserves loading zones and time windows for consolidated or zero-emission vehicles, in line with the Masterplan Mobilität target of 30% less traffic CO₂ by 2030.
+- **The microhub as an energy node:** solar on the roof, daytime charging and the fleet as overnight storage, with the IfSK as a research partner.
+- **Jobs for students:** flexible cargo bike, sorting and planning shifts. Pedal-assisted cargo bikes up to 25 km/h need no driving licence.
+
+The page is static: German by default, with English from `site-copy.js`. Styles are in `public/ideas.css`, on top of `benefits.css`. The page opens with the same animated route map as the home page; `scripts/build_hero_map.py` writes it into both pages and `public/hero-map.js` runs the toggle on both. Every section has an illustration in `public/img/ideen/` (WebP), taken from the team's pitch graphics. The overview graphic in the carrier section keeps its speech bubbles; in the others, headlines, logos and labels were removed by cropping and filling.
 
 ## Deploy from GitHub to Vercel
 
@@ -68,6 +83,21 @@ The round is one sample, not a full day: ICEM counted 2,100 stops a day in Hamm-
 - Turn on **Show parcel shops and lockers** under **Map editing and pickup options** to show the pickup points on the map.
 
 The simulator has no fixed parcel cap. On the simplified two-way street graph, it finds the shortest round trip for up to ten distinct stops. For larger routes, it uses nearest-neighbor ordering and local improvements to find a short route. Station pickup requires opt-in. The model measures route distance and stops. Collection scenarios can include modeled recipient driving. Live traffic, turn restrictions, and carrier operating constraints are outside the model. The office and Hamm Hbf pickup points are proposals.
+
+## City-wide network
+
+Below the simulator, **Ein Netz für die ganze Stadt** scales the idea to all of Hamm, starting small. Carriers (DHL, Hermes, DPD, GLS, UPS) drop parcels at microhubs. From each hub, Hamm Loop delivers by cargo e-bike as far out as that is cheaper, and by e-van beyond.
+
+- **Starter network.** `scripts/build_network.py` builds 7 hubs. Two are the researched Mitte sites (Hamm Hbf, Westen). Up to five more sit elsewhere; Heessener Markt stays fixed and the rest come from floor-area-weighted k-means over OpenStreetMap buildings, ignoring footprints over 2,500 m² such as halls and warehouses. Each area belongs to its nearest hub within 5 km. A hub with fewer than 900 delivery stops a day is dropped and the layout is rebuilt without it, so every hub has a full workload (currently 1,300–2,500 stops a day each, 99.8% of floor area covered). New hubs are named after the nearest street. They are model proposals, not checked sites.
+- **Demand.** About 13,200 delivery stops a day citywide, the same estimate as the Benefits page, spread by floor area. `network.json` stores each hub's area in 250 m distance bands.
+- **Bike or van.** For each hub the page picks the bike radius that makes delivery cheapest under the current settings. Bikes stop at the door but ride slower (18 vs 32 km/h) and return to the hub every 12 parcels. Vans need extra time to park and walk, which grows with stop density (1.5 min per stop at 300 stops/km², editable). With the defaults, bikes cover up to 1.5 km around Hamm Hbf and Westen, 1.25 km at Oswaldstraße, 0.5–0.75 km at the outer hubs, and none at Zum Bergwerk.
+- **Three building blocks.**
+  1. *Expensive stops:* failed first attempts go to the nearest hub instead of back to the door, for carriers and for Hamm Loop.
+  2. *Neutral delivery address:* recipients use their hub as their address. The last step is pickup or e-van delivery, paid by recipients or carriers.
+  3. *Energy hub:* solar on each active hub against the fleet's charging demand, with surplus to the neighbourhood.
+- **Areas.** Every hub area starts handed over whole. Click a hub, its area or its checkbox to give it back to the carriers; blocks 1 and 2 still apply there.
+- **Pricing.** *Gain sharing* (the default) has each carrier pay a fixed share of what it saves, so every carrier comes out ahead and any shortfall shows as Hamm Loop's funding gap. *Cost price* charges Hamm Loop's cost in each area plus a markup.
+- **Model.** Route length follows Beardwood–Halton–Hammersley, as on the Benefits page, but this section also counts driver time (€28/h, 2 minutes per stop) and parking time. Bundling and bikes make Hamm Loop's delivery cheaper than the carriers' own, but handling (€0.20 a parcel) and hub rent outweigh that, so the full network shows a funding gap. Outer hubs come close to break-even because carriers also save the long drive out from their depot. Market shares, costs and energy prices are editable assumptions under *Annahmen und Methode*.
 
 ## Data and coverage
 

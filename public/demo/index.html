@@ -17,6 +17,7 @@
       </a>
       <nav class="site-nav" aria-label="Hauptnavigation">
         <a href="/">Vorteile</a>
+        <a href="/ideen/">Innovation</a>
         <a href="/tracking/">Tracking</a>
         <a class="nav-cta" href="/demo/" aria-current="page">Live-Demo</a>
       </nav>
@@ -258,9 +259,156 @@
     </section>
   </aside>
 </section>
+
+<section class="network" id="netz" aria-labelledby="network-title" data-network>
+  <header class="network-head">
+    <p class="eyebrow">Ausbau auf ganz Hamm</p>
+    <h2 id="network-title">Ein Netz für die ganze Stadt</h2>
+    <p>Wir starten klein: zwei kleine Mikrodepots in Mitte und fünf weitere in den Stadtbezirken. DHL, Hermes, DPD, GLS und UPS geben ihre Pakete dort ab. Von jedem Depot fahren E-Lastenräder, so weit sie günstiger sind als E-Transporter, darüber hinaus stellen E-Transporter zu. Schalten Sie die drei Bausteine ein und sehen Sie, wer wie viel spart und wer die Lücke bezahlen müsste.</p>
+  </header>
+
+  <div class="network-grid">
+    <figure class="network-map">
+      <svg data-network-map viewBox="0 0 640 560" role="img" aria-labelledby="network-map-title">
+        <title id="network-map-title">Karte der Hammer Stadtbezirke mit vorgeschlagenen Mikrodepots</title>
+      </svg>
+      <figcaption>
+        <span class="network-legend"><i class="key key-hub"></i>Mikrodepot</span>
+        <span class="network-legend"><i class="key key-van"></i>Gebiet komplett übergeben, per E-Transporter</span>
+        <span class="network-legend"><i class="key key-bike"></i>Hier ist das E-Lastenrad günstiger</span>
+      </figcaption>
+      <p class="network-hub-info" data-network-info aria-live="polite">Klicken Sie auf ein Mikrodepot oder sein Gebiet.</p>
+    </figure>
+
+    <div class="network-blocks">
+      <article class="block block-base">
+        <h3>Startnetz: 7 Mikrodepots</h3>
+        <p>In den angehakten Gebieten übergeben alle Paketdienste ihre Sendungen. Hamm Loop stellt zu, per E-Lastenrad, wo es günstiger ist, sonst per E-Transporter.</p>
+        <fieldset class="hub-picks">
+          <legend>Gebiete komplett übergeben</legend>
+          <div data-hub-picks></div>
+        </fieldset>
+      </article>
+
+      <article class="block block-pricing">
+        <h3>Wie zahlen die Paketdienste?</h3>
+        <label>Preismodell<select data-n="pricing"><option value="gain" selected>Ersparnis teilen: Jeder zahlt einen festen Anteil seiner Ersparnis</option><option value="cost">Kostenpreis: Kosten von Hamm Loop plus Aufschlag</option></select></label>
+        <label class="rate-control" data-pricing-gain><span>Anteil der Ersparnis an Hamm Loop <output data-out="gainShare"></output></span><input type="range" min="0" max="100" step="5" value="80" data-n="gainShare"></label>
+        <p class="text-small text-muted" data-pricing-cost hidden>Der Preis je Paket entspricht den Kosten von Hamm Loop im jeweiligen Depotgebiet plus dem Aufschlag unter „Annahmen und Methode“.</p>
+      </article>
+
+      <article class="block" style="--c:#E85D4A">
+        <label class="block-switch"><input type="checkbox" data-n="block1" checked><span><strong>1 · Nur die teuren Stopps abgeben</strong><small>Zweite Zustellversuche fahren nicht noch einmal an die Tür, sondern gehen ins nächste Mikrodepot. Das gilt für die Paketdienste und für Hamm Loop.</small></span></label>
+        <div class="block-body">
+          <label class="rate-control"><span>Beim ersten Versuch nicht zu Hause <output data-out="retryRate"></output></span><input type="range" min="0" max="20" step="1" value="7" data-n="retryRate"></label>
+        </div>
+      </article>
+
+      <article class="block" style="--c:#F59E0B">
+        <label class="block-switch"><input type="checkbox" data-n="block2" checked><span><strong>2 · Neutrale Lieferadresse</strong><small>Empfänger geben ihr Mikrodepot als Adresse an. Die Paketdienste liefern dann gesammelt an eine Adresse, ganz ohne Vertrag.</small></span></label>
+        <div class="block-body">
+          <label class="rate-control"><span>Empfänger mit Mikrodepot-Adresse <output data-out="optIn"></output></span><input type="range" min="0" max="40" step="1" value="10" data-n="optIn"></label>
+          <label>Letzter Schritt<select data-n="neutralMode"><option value="pickup" selected>Abholung im Mikrodepot</option><option value="delivery">Zustellung per E-Transporter im Wunschzeitfenster</option></select></label>
+          <label>Wer bezahlt?<select data-n="payer"><option value="recipients" selected>Empfänger per Monatsabo</option><option value="carriers">Paketdienste pro Paket</option></select></label>
+        </div>
+      </article>
+
+      <article class="block" style="--c:#14967F">
+        <label class="block-switch"><input type="checkbox" data-n="block3" checked><span><strong>3 · Mikrodepot als Energie-Hub</strong><small>Solardächer laden E-Transporter und E-Lastenräder. Überschüssiger Strom geht ins Quartier.</small></span></label>
+        <div class="block-body">
+          <label class="rate-control"><span>Solarleistung pro Mikrodepot <output data-out="kwp"></output></span><input type="range" min="0" max="60" step="5" value="15" data-n="kwp"></label>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <dl class="network-kpis" data-network-kpis>
+    <div><dt>Pakete über Mikrodepots</dt><dd data-kpi="parcels">–</dd><small>pro Zustelltag</small></div>
+    <div><dt>Weniger Lieferwagen-km</dt><dd data-kpi="km">–</dd><small>pro Jahr</small></div>
+    <div><dt>Weniger CO₂ im Verkehr</dt><dd data-kpi="co2">–</dd><small>pro Jahr</small></div>
+    <div><dt data-kpi-label="result">Ergebnis für Hamm Loop</dt><dd data-kpi="result">–</dd><small>pro Jahr</small></div>
+  </dl>
+
+  <div class="network-results">
+    <section class="result-card">
+      <h3>Was spart jeder Paketdienst?</h3>
+      <div class="comparison-table"><table>
+        <thead><tr><th scope="col">Dienst</th><th scope="col">Übergeben pro Tag</th><th scope="col">Eigene Kosten vermieden</th><th scope="col">Zahlung an Hamm Loop</th><th scope="col">Ersparnis pro Jahr</th></tr></thead>
+        <tbody data-carrier-rows></tbody>
+      </table></div>
+      <p class="text-small text-muted" data-carrier-note></p>
+    </section>
+
+    <section class="result-card">
+      <h3>Rechnet sich Hamm Loop?</h3>
+      <div class="comparison-table"><table>
+        <tbody data-ledger-rows></tbody>
+      </table></div>
+      <p class="text-small text-muted" data-fleet-note></p>
+    </section>
+
+    <section class="result-card" data-energy-card>
+      <h3>Strom vom eigenen Dach</h3>
+      <svg class="energy-chart" data-energy-chart viewBox="0 0 360 150" role="img" aria-label="Solarstrom und Ladebedarf nach Monat"></svg>
+      <p class="energy-legend"><span><i class="key key-pv"></i>Solarstrom</span><span><i class="key key-demand"></i>Ladebedarf der Flotte</span></p>
+      <dl class="energy-figures" data-energy-figures></dl>
+    </section>
+
+    <section class="result-card">
+      <h3>Mikrodepots</h3>
+      <div class="comparison-table"><table>
+        <thead><tr><th scope="col">Mikrodepot</th><th scope="col">Rolle</th><th scope="col">Stopps pro Tag</th><th scope="col">E-Lastenrad</th><th scope="col">Fahrzeuge</th></tr></thead>
+        <tbody data-hub-rows></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <details class="network-assumptions">
+    <summary>Annahmen und Methode</summary>
+    <div class="assumption-grid">
+      <fieldset>
+        <legend>Marktanteile (Annahme, %)</legend>
+        <div class="share-inputs" data-share-inputs></div>
+      </fieldset>
+      <fieldset>
+        <legend>Kosten</legend>
+        <label>Lieferwagen der Paketdienste (€/km)<input type="number" data-n="carrierKm" value="0.65" min="0" step="0.01"></label>
+        <label>E-Transporter von Hamm Loop (€/km)<input type="number" data-n="evanKm" value="0.45" min="0" step="0.01"></label>
+        <label>E-Lastenrad (€/km)<input type="number" data-n="bikeKm" value="0.25" min="0" step="0.01"></label>
+        <label>Personalkosten (€/h)<input type="number" data-n="wage" value="28" min="0" step="0.5"></label>
+        <label>Umschlag und Lagerung (€ je Paket)<input type="number" data-n="handling" value="0.20" min="0" step="0.05"></label>
+        <label>Mikrodepot (€ pro Tag)<input type="number" data-n="hubDay" value="25" min="0" step="1"></label>
+        <label>Aufschlag von Hamm Loop (%)<input type="number" data-n="margin" value="20" min="0" max="200" step="1"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Betrieb</legend>
+        <label>Zustelltage pro Jahr<input type="number" data-n="days" value="300" min="1" max="366" step="1"></label>
+        <label>Zeit pro Stopp (min)<input type="number" data-n="service" value="2" min="0" step="0.25"></label>
+        <label>Parken und Fußweg mit Lieferwagen (min je Stopp bei 300 Stopps/km²)<input type="number" data-n="park" value="1.5" min="0" step="0.25"></label>
+        <label>Stopps pro E-Transporter und Tag<input type="number" data-n="vanStops" value="120" min="5" step="5"></label>
+        <label>Stopps pro E-Lastenrad und Tag<input type="number" data-n="bikeStops" value="80" min="5" step="5"></label>
+        <label>Pakete pro Empfänger und Monat<input type="number" data-n="perMonth" value="4.3" min="0.1" step="0.1"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Energie</legend>
+        <label>Solarertrag (kWh pro kWp und Jahr)<input type="number" data-n="yield" value="900" min="0" step="10"></label>
+        <label>Strompreis (€/kWh)<input type="number" data-n="buy" value="0.28" min="0" step="0.01"></label>
+        <label>Einspeisung (€/kWh)<input type="number" data-n="feedIn" value="0.08" min="0" step="0.01"></label>
+        <label>Solaranlage (€ pro kWp)<input type="number" data-n="pvCost" value="1100" min="0" step="50"></label>
+      </fieldset>
+    </div>
+    <div class="network-method text-small">
+      <p><strong>Nachfrage.</strong> In ganz Hamm rechnen wir mit rund 13.200 Zustellstopps pro Tag, wie auf der Startseite: 2.100 Stopps auf 4.000 Sendungen in Hamm-Mitte (ICEM 2018), auf 5.000 Sendungen im Jahr 2025 hochgerechnet und nach Einwohnerzahl auf die Stadt übertragen. Die Stopps verteilen sich nach der Geschossfläche der OpenStreetMap-Gebäude. Gebäude über 2.500 m² Grundfläche wie Hallen und Lager zählen nicht mit.</p>
+      <p><strong>Mikrodepots.</strong> Mitte startet mit den zwei recherchierten Standorten Hamm Hbf und Westen. Die übrigen Standorte entstehen in <code>scripts/build_network.py</code> per gewichtetem k-Means, Heessener Markt bleibt dabei fest. Jedes Gebiet gehört zum nächsten Depot im Umkreis von 5 km. Ein Depot mit weniger als 900 Stopps pro Tag fällt weg, und die Standorte werden ohne es neu berechnet. Neue Depots tragen den Namen der nächsten Straße. Es sind Modellvorschläge, keine geprüften Flächen.</p>
+      <p><strong>Touren.</strong> Die Tourlänge folgt Beardwood–Halton–Hammersley: 0,7124 × 1,3 × √(Stopps × besiedelte Fläche). Dazu kommen Anfahrten vom Depot: je E-Transporter eine, je E-Lastenrad eine alle 12 Pakete. Lieferwagen brauchen zusätzlich Zeit zum Parken und für den Fußweg, die mit der Dichte der Stopps wächst. E-Lastenräder halten an der Tür, fahren aber langsamer (18 statt 32 km/h). Für jedes Depot wählt die Seite den Radius, bis zu dem E-Lastenräder die Zustellung insgesamt günstiger machen; darüber fahren E-Transporter. Wer Stopps abgibt, spart die eigene Tour samt Parkzeit und, bei komplett übergebenen Gebieten, die Anfahrten weiterer Lieferwagen vom Modell-Depot an der DHL-Zustellbasis Hamm. Ein Lieferwagen pro Dienst fährt das Mikrodepot an und entlädt in 10 Minuten. Beim Kostenpreis zahlen die Paketdienste die Kosten von Hamm Loop im jeweiligen Gebiet plus Aufschlag. Beim Teilen der Ersparnis zahlt jeder Dienst einen festen Anteil dessen, was er selbst vermeidet. Eine Lücke bei Hamm Loop zeigt dann den Förderbedarf.</p>
+      <p><strong>Energie.</strong> E-Transporter verbrauchen 0,20 kWh/km, E-Lastenräder 0,02 kWh/km, Netzstrom verursacht 0,344 kg CO₂/kWh. Der Solarertrag folgt einem typischen Monatsprofil für Westfalen. Der Eigenverbrauch ist eine Monatsbilanz und damit eine Obergrenze: Ohne Speicher laden die Fahrzeuge abends teilweise mit Netzstrom. Die Anlage wird über 20 Jahre abgeschrieben. Diesel-Lieferwagen verbrauchen 9 L/100 km bei 2,68 kg CO₂/L.</p>
+    </div>
+  </details>
+</section>
   </main>
   <script src="/vendor/d3.min.js"></script>
   <script type="module" src="/carriers.js"></script>
+  <script type="module" src="/network.js"></script>
   <script type="module">
     import {t, onLanguageChange} from '/language.js';
     import('/simulator.js').catch(() => {

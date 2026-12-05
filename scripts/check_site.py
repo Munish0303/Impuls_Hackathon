@@ -558,7 +558,93 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert value.get_by_role('button', name='Simulate pickup').is_visible()
     assert value.get_by_role('button', name='Replay route').is_visible()
 
+    # ---- City-wide network section on the demo page ----
+    net = context.new_page()
+    net.on('pageerror', lambda error: errors.append(str(error)))
+    net.set_viewport_size({'width': 1200, 'height': 850})
+    net.goto(root + '/demo/')
+    net.get_by_role('button', name='Deutsch', exact=True).click()
+    section = net.locator('[data-network]')
+    section.locator('[data-carrier-rows] tr').first.wait_for()
+    # Starter network: 2 hubs in Mitte plus up to 5 elsewhere, each with
+    # at least 900 delivery stops a day in its area.
+    hub_rows = section.locator('[data-hub-rows] tr')
+    assert 3 <= net.locator('.net-hub').count() <= 7
+    assert hub_rows.count() == net.locator('.net-hub').count()
+    stops = [int(text.replace('.', '')) for text in hub_rows.locator('td:nth-child(3)').all_inner_texts()]
+    assert min(stops) >= 900, stops
+    assert section.locator('[data-carrier-rows] tr').count() == 5
+    # Gain sharing (default): every carrier comes out ahead.
+    savings = section.locator('[data-carrier-rows] tr td:last-child').all_inner_texts()
+    assert all(text.startswith('+') for text in savings), savings
+    # Cargo e-bikes win in the dense core around Hamm Hbf, e-vans beyond.
+    hbf = hub_rows.filter(has_text='Hamm Hbf')
+    assert 'E-Lastenr' in hbf.locator('td').last.inner_text()
+    assert 'E-Transporter' in hbf.locator('td').last.inner_text()
+    # Clicking a hub gives its area back to the carriers.
+    first = section.locator('[data-pick]').first
+    assert first.is_checked()
+    net.locator('.net-hub').first.click()
+    assert not first.is_checked()
+    assert hub_rows.first.locator('td').last.inner_text() == '–'
+    # Cheaper vehicles change the cut-off: with no van parking time, bikes
+    # lose their edge and the bike radius shrinks or disappears.
+    section.locator('[data-pick]').first.check()
+    radius_before = hbf.locator('td:nth-child(4)').inner_text()
+    section.locator('.network-assumptions summary').click()
+    section.locator('[data-n="park"]').fill('0')
+    section.locator('[data-n="park"]').dispatch_event('input')
+    assert hbf.locator('td:nth-child(4)').inner_text() != radius_before
+    section.locator('[data-n="park"]').fill('1.5')
+    section.locator('[data-n="park"]').dispatch_event('input')
+    # Cost price: switching pricing changes what the carriers pay.
+    before = section.locator('[data-carrier-rows] tr').first.locator('td').nth(2).inner_text()
+    section.locator('[data-n="pricing"]').select_option('cost')
+    assert section.locator('[data-carrier-rows] tr').first.locator('td').nth(2).inner_text() != before
+    # Turning the energy block off removes solar from the ledger.
+    section.locator('[data-n="block3"]').uncheck()
+    assert 'Solarstrom' not in section.locator('[data-ledger-rows]').inner_text()
+    net.get_by_role('button', name='English', exact=True).click()
+    assert section.locator('h2').inner_text() == 'One network for the whole city'
+    net.set_viewport_size({'width': 375, 'height': 850})
+    assert net.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    net.close()
+
+    # ---- Idea and innovation page ----
+    ideas = context.new_page()
+    ideas.on('pageerror', lambda error: errors.append(str(error)))
+    ideas.set_viewport_size({'width': 1200, 'height': 850})
+    ideas.goto(root + '/')
+    ideas.get_by_role('link', name='Innovation', exact=True).first.click()
+    ideas.wait_for_url(root + '/ideen/')
+    ideas.get_by_role('button', name='Deutsch', exact=True).click()
+    assert ideas.locator('h1').inner_text() == 'Das neutrale Bündelungs-Netzwerk für die letzte Meile in Hamm.'
+    for anchor in ['kooperation', 'stadtrand', 'paketstationen', 'ladezonen', 'energie', 'studierende']:
+        assert ideas.locator(f'.ideas-index a[href="#{anchor}"]').count() == 1
+        assert ideas.locator(f'section#{anchor} h2').is_visible()
+    hero_map = ideas.locator('[data-hero-map]')
+    assert hero_map.locator('.layer-today .map-route').count() == 4
+    hero_map.get_by_role('button', name='Hamm Loop').click()
+    assert hero_map.get_attribute('data-view') == 'loop'
+    figures = ideas.locator('.idea-figure img')
+    assert figures.count() == 6
+    for i in range(6):
+        figures.nth(i).scroll_into_view_if_needed()
+        ideas.wait_for_function('img => img.complete && img.naturalWidth > 0', arg=figures.nth(i).element_handle())
+        assert figures.nth(i).get_attribute('alt')
+    ideas.get_by_role('button', name='English', exact=True).click()
+    assert ideas.locator('h1').inner_text() == 'The neutral consolidation network for the last mile in Hamm.'
+    assert ideas.locator('#ladezonen h2').inner_text() == 'Curb access as the incentive.'
+    assert ideas.title() == 'Idea and innovation · HAMM.Loop Logistics'
+    for page_url in ['/demo/', '/tracking/']:
+        ideas.goto(root + page_url)
+        assert ideas.locator('.site-nav a[href="/ideen/"]').count() == 1
+    ideas.goto(root + '/ideen/')
+    ideas.set_viewport_size({'width': 375, 'height': 850})
+    assert ideas.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    ideas.close()
+
     assert not errors, errors
-    print('Simulator, home page, mobile layout and customer tracking passed.')
+    print('Simulator, home page, mobile layout, customer tracking, city network and innovation page passed.')
     browser.close()
     server.shutdown()
