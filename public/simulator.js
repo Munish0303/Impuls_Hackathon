@@ -372,7 +372,7 @@ const {geoMercator} = window.d3;
     function selectHub(site) {
       tracking.stopFollowing();
       focusedHub=site;
-      if (form.scenario.value!=='microhubs-pickup') form.scenario.value='microhubs';
+      if (!form.scenario.value.startsWith('microhubs')) form.scenario.value='microhubs';
       center=[...site.position];
       zoom=4;
       activeDistrict='';
@@ -442,8 +442,8 @@ const {geoMercator} = window.d3;
     const presets={
       ebikes:{view:'microhubs',center:[7.8045,51.6868],zoom:1.95},
       'ebikes-pickup':{view:'microhubs-pickup',center:[7.8045,51.6868],zoom:1.95},
-      office:{view:'office',center:[7.8045,51.6868],zoom:1.95},
-      hbf:{view:'paketstation',center:[7.8045,51.6868],zoom:1.95},
+      office:{view:'microhubs-office',center:[7.8045,51.6868],zoom:1.95},
+      hbf:{view:'microhubs-hbf',center:[7.8045,51.6868],zoom:1.95},
       today:{view:'independent',center:[7.8045,51.6868],zoom:1.95},
       custom:{view:'shared',center:[7.8113,51.6830],zoom:3.1,empty:true},
     };
@@ -459,7 +459,7 @@ const {geoMercator} = window.d3;
       const story=stories.find(item=>item.dataset.story===activePreset) || stories.find(item=>item.dataset.story==='other');
       for (const item of stories) item.hidden=item!==story;
       const visibleRates={
-        office:['office'],station:['station'],paketstation:['station','away'],'microhubs-pickup':['office','station'],
+        'microhubs-office':['office'],'microhubs-hbf':['station'],office:['office'],station:['station'],paketstation:['station','away'],'microhubs-pickup':['office','station'],
       }[view] ?? [];
       ratePanel.hidden=!visibleRates.length;
       for (const input of rateInputs) input.closest('label').hidden=!visibleRates.includes(input.dataset.rate);
@@ -505,7 +505,9 @@ const {geoMercator} = window.d3;
     function recalculate(preservePlayback = false) {
       const {depot,office,parcels}=state;
       const view=form.scenario.value;
-      const useHubPickup=view==='microhubs-pickup';
+      const officeOpt=view==='microhubs-office'||view==='microhubs-pickup';
+      const stationOpt=view==='microhubs-hbf'||view==='microhubs-pickup';
+      const useHubPickup=officeOpt||stationOpt;
       const useHubs=view==='microhubs'||useHubPickup;
       root.querySelector('[data-show-microhubs]').setAttribute('aria-pressed',String(useHubs));
       const all=new Set([depot,office,station,...parcels.map(parcel=>parcel.id)]);
@@ -571,9 +573,9 @@ const {geoMercator} = window.d3;
       // opted-in destination, and the other parcels keep their home address.
       const pickups=useHubPickup?[
         {kind:'office',node:office,label:t('Office pickup at the Technisches Rathaus', 'Büroabholung am Technischen Rathaus'),
-          parcels:parcels.filter(parcel=>parcel.office&&!parcel.station)},
+          parcels:parcels.filter(parcel=>officeOpt&&parcel.office&&!(stationOpt&&parcel.station))},
         {kind:'station',node:station,label:t('Hamm Hbf pickup handoff', 'Übergabe für die Abholung am Hbf'),
-          parcels:parcels.filter(parcel=>parcel.station)},
+          parcels:parcels.filter(parcel=>stationOpt&&parcel.station)},
       ].filter(pickup=>pickup.parcels.length):[];
       pilotPickupKinds=new Map(pickups.flatMap(({kind,parcels})=>parcels.map(parcel=>[parcel,kind])));
       const hubInputs={parcels,hubs,depot,brands:activeBrands,trees:cache,roundTrip:buildTour,routeFromOrder};
@@ -816,7 +818,9 @@ const {geoMercator} = window.d3;
       const hubBase=hubPickup?microhubImpact(doorstepHubPlan,hubCosts)[1]:hubRows?.[0];
       if (hubPickup) {
         hubBase.name=t('Microhubs + doorstep delivery', 'Mikrodepots + Haustürzustellung');
-        hubCurrent.name=t('Microhubs + office and Hbf pickup', 'Mikrodepots + Büro- und Bahnhofabholung');
+        hubCurrent.name=form.scenario.value==='microhubs-office'?t('Microhubs + office pickup','Mikrodepots + Büroabholung')
+          :form.scenario.value==='microhubs-hbf'?t('Microhubs + Hbf pickup','Mikrodepots + Bahnhofabholung')
+          :t('Microhubs + office and Hbf pickup', 'Mikrodepots + Büro- und Bahnhofabholung');
         hubRows.splice(1,0,hubBase);
       }
       const hubDistance=row=>row.van+row.bike+row.car;
@@ -1071,7 +1075,7 @@ const {geoMercator} = window.d3;
     form.retry.addEventListener('change',updateComparison);
     root.querySelector('[data-show-microhubs]').addEventListener('click',()=>{
       tracking.stopFollowing();
-      if (form.scenario.value!=='microhubs-pickup') form.scenario.value='microhubs';
+      if (!form.scenario.value.startsWith('microhubs')) form.scenario.value='microhubs';
       focusedHub=undefined;
       center=[7.8113,51.6895];
       zoom=3.1;

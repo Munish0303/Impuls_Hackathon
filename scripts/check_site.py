@@ -117,7 +117,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.get_by_role('button', name='Deutsch', exact=True).click()
     assert page.locator('html').get_attribute('lang') == 'de'
     assert page.locator('[data-manifest-count]').inner_text().startswith('48 Zustellungen')
-    assert 'von 48 Paketen' in page.locator('[data-pickup-summary]').inner_text()
+    assert 'Abholungen im Büro' in page.locator('[data-pickup-summary]').inner_text()
     assert ',' in page.locator('[data-impact="distance"]').inner_text()
     assert page.locator('[data-timeline]').input_value() == time
     assert page.locator('[data-preset="office"]').get_attribute('aria-pressed') == 'true'
@@ -139,7 +139,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.locator('#carriers, a[href="#carriers"]').count()==0
     assert page.locator('[data-scenario] option[value="door"]').count()==0
     assert page.locator('[data-scenario] option').evaluate_all('(options) => options.map(option => option.value)') == [
-        'shared', 'independent', 'microhubs', 'microhubs-pickup', 'paketstation', 'station', 'office',
+        'shared', 'independent', 'microhubs', 'microhubs-pickup', 'microhubs-office', 'microhubs-hbf', 'paketstation', 'station', 'office',
     ]
     assert page.locator('[data-mode] option').evaluate_all('(options) => options.map(option => option.value)') == [
         'inspect', 'parcel', 'office', 'depot',
@@ -204,8 +204,14 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     # ---- Office drop ----
     page.locator('[data-preset="office"]').click()
     page.wait_for_url('**/demo/?scenario=office')
-    assert page.locator('[data-scenario]').input_value()=='office'
-    assert page.locator('[data-story="office"]').is_visible()
+    assert page.locator('[data-scenario]').input_value()=='microhubs-office'
+    assert page.locator('[data-pickup-summary]').inner_text().startswith('11 office pickups · 0 Hamm Hbf pickups')
+    bikes = page.locator('[data-fleet] button').filter(has_text='cargo e-bike')
+    assert bikes.count() == 4
+    page.get_by_role('slider', name='Simulated time').press('End')
+    assert all(float(row.locator('.vehicle-distance').inner_text().split()[0]) > 0
+               for row in bikes.all())
+    page.locator('[data-scenario]').select_option('office')
     assert page.locator('[data-pickup-summary]').inner_text().startswith('11 of 48 parcels collected at the modeled office')
     assert page.locator('[data-impact=distance]').inner_text()=='7.01 km'
     assert page.locator('[data-bar="next"] .bar-label').inner_text()=='Van with office drop'
@@ -219,7 +225,14 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     # ---- Hamm Hbf Paketstation ----
     page.locator('[data-preset="hbf"]').click()
     page.wait_for_url('**/demo/?scenario=hbf')
-    assert page.locator('[data-scenario]').input_value()=='paketstation'
+    assert page.locator('[data-scenario]').input_value()=='microhubs-hbf'
+    assert page.locator('[data-pickup-summary]').inner_text().startswith('0 office pickups · 3 Hamm Hbf pickups')
+    bikes = page.locator('[data-fleet] button').filter(has_text='cargo e-bike')
+    assert bikes.count() == 4
+    page.get_by_role('slider', name='Simulated time').press('End')
+    assert all(float(row.locator('.vehicle-distance').inner_text().split()[0]) > 0
+               for row in bikes.all())
+    page.locator('[data-scenario]').select_option('paketstation')
     summary = page.locator('[data-pickup-summary]').inner_text()
     assert summary.startswith('7 of 48') and '4 after a missed delivery' in summary, summary
     assert page.locator('[data-impact=distance]').inner_text()=='6.06 km'
@@ -271,7 +284,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     # ---- Deep link ----
     page.goto(root + '/demo/?scenario=hbf')
     page.wait_for_function("document.querySelector('[data-manifest-count]').textContent.startsWith('48 deliveries')")
-    assert page.locator('[data-scenario]').input_value()=='paketstation'
+    assert page.locator('[data-scenario]').input_value()=='microhubs-hbf'
     assert page.locator('[data-preset="hbf"]').get_attribute('aria-pressed')=='true'
     page.locator('[data-scenario]').select_option('station')
     assert page.locator('[data-story="other"]').is_visible()

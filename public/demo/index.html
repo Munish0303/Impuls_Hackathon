@@ -45,11 +45,11 @@
     </button>
     <button type="button" class="scenario-card" data-preset="office" aria-pressed="false" style="--c:#F59E0B">
       <span class="scenario-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V4h10v17M14 9h6v12M2 21h20M7.5 8h3M7.5 12h3M7.5 16h3M17 13v.01M17 17v.01"/></svg></span>
-      <span class="scenario-text"><strong>Abholung im Büro</strong><small>Pakete zum Arbeitsplatz im Technischen Rathaus</small></span>
+      <span class="scenario-text"><strong>Abholung im Büro</strong><small>Büroabholung mit Zubringer und E-Lastenrädern</small></span>
     </button>
     <button type="button" class="scenario-card" data-preset="hbf" aria-pressed="false" style="--c:#E85D4A">
       <span class="scenario-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="13" rx="3"/><path d="M6 10h12M9 13v.01M15 13v.01M9 19l-2 2.5M15 19l2 2.5M8.5 19h7"/></svg></span>
-      <span class="scenario-text"><strong>Paketstation am Hammer Hauptbahnhof</strong><small>Schließfächer für Pendler und verpasste Zustellungen</small></span>
+      <span class="scenario-text"><strong>Paketstation am Hammer Hauptbahnhof</strong><small>Bahnhofabholung mit Zubringer und E-Lastenrädern</small></span>
     </button>
     <button type="button" class="scenario-card" data-preset="today" aria-pressed="false" style="--c:#64748B">
       <span class="scenario-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 7h11v9H2zM13 10.5h3.5L19 13.5V16h-6"/><circle cx="6" cy="17" r="1.8"/><circle cx="16" cy="17" r="1.8"/><path d="M21 6.5h1.5M20 9.5h2.5"/></svg></span>
@@ -123,7 +123,7 @@
       <article data-story="office" hidden>
         <p class="story-kicker">Praxisszenario</p>
         <h2>Abholung im Technischen Rathaus</h2>
-        <p>Wer im Umfeld des Technischen Rathauses arbeitet, lässt private Pakete zum Empfang liefern und nimmt sie nach Feierabend mit. Der Lieferwagen hält einmal für mehrere Empfänger. Da diese ohnehin pendeln, wird keine zusätzliche Fahrt angesetzt.</p>
+        <p>Wer im Umfeld des Technischen Rathauses arbeitet, lässt private Pakete zum Empfang liefern und nimmt sie nach Feierabend mit. Der Zubringer hält einmal am Empfang. Nach der Übergabe an den Mikrodepots übernehmen gemeinsame E-Lastenräder die Haustürzustellung im Umkreis von 3 km.</p>
         <ul class="data-notes">
           <li>Die Teilnahmequote ist geschätzt. Für Hamm liegt noch keine Befragung vor.</li>
           <li>Dieselben 48 Adressen und Paketdienstanteile wie im Basisszenario.</li>
@@ -132,7 +132,7 @@
       <article data-story="hbf" hidden>
         <p class="story-kicker">Praxisszenario</p>
         <h2>Paketstation am Hammer Hauptbahnhof</h2>
-        <p>Eine anbieterneutrale Paketstation am Willy-Brandt-Platz. Wer ohnehin am Bahnhof vorbeikommt, kann dort abholen. Ist niemand zu Hause, legt der Lieferwagen das Paket auf derselben Tour in die Station.</p>
+        <p>Der Zubringer bringt angemeldete Sendungen zur geplanten Paketstation am Willy-Brandt-Platz. Die gemeinsamen E-Lastenräder übernehmen nach der Übergabe am Mikrodepot die Haustürzustellung im Umkreis von 3 km. Außerhalb übernimmt der Zubringer.</p>
         <p><a href="/#hbf-estimate">Täglichen Bedarf an der Paketstation schätzen</a></p>
         <ul class="data-notes">
           <li><a href="/#sources">4 % der Pakete in Deutschland</a> gehen bereits an Paketstationen (BPEX-KEP-Studie 2026)</li>
@@ -201,9 +201,11 @@
         <option value="shared">Gemeinsamer Zustelldienst</option><option value="independent">Separate Lieferwagen</option>
         <option value="microhubs">Mikrodepots mit E-Lastenrädern</option>
         <option value="microhubs-pickup">Mikrodepots mit Abholung im Büro oder am Hbf</option>
+        <option value="microhubs-office">Mikrodepots mit Büroabholung</option>
+        <option value="microhubs-hbf">Mikrodepots mit Bahnhofabholung</option>
         <option value="paketstation">Paketstation am Hbf (verpasste Zustellungen)</option>
-        <option value="station">Nur Hamm Hbf</option>
-        <option value="office">Abholung am Arbeitsplatz</option>
+        <option value="station">Lieferwagen mit Bahnhofabholung</option>
+        <option value="office">Lieferwagen mit Büroabholung</option>
       </select></label>
       <div class="field-stack pickup-model" data-pickup-model hidden>
         <p data-pickup-summary role="status"></p>
