@@ -400,7 +400,7 @@ summary { color: var(--primary); cursor: pointer; font-size: .875rem; font-weigh
 .scenario-bar { margin: -6px 0 16px; }
 .scenario-cards {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
 }
 .scenario-card {
@@ -493,6 +493,7 @@ summary { color: var(--primary); cursor: pointer; font-size: .875rem; font-weigh
 }
 .data-notes a { color: var(--foreground); font-weight: 650; text-decoration-color: #14967F80; }
 .rate-control { display: grid; gap: 4px; font-weight: 600; }
+.scenario-rates { margin-top: 12px; }
 .rate-control > span { display: flex; justify-content: space-between; gap: 8px; }
 .rate-control output {
   padding: 0 8px;
@@ -508,10 +509,11 @@ summary { color: var(--primary); cursor: pointer; font-size: .875rem; font-weigh
 .impact-bar { display: grid; grid-template-columns: minmax(130px, .8fr) minmax(0, 2fr) auto; align-items: center; gap: 12px; font-size: .8125rem; }
 .bar-label { color: #CBD5E1; }
 .bar-track { display: flex; height: 12px; overflow: hidden; border-radius: 999px; background: #334155; }
-.bar-van, .bar-bike { height: 100%; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.bar-van, .bar-bike, .bar-car { height: 100%; transition: width .6s cubic-bezier(.2,.8,.2,1); }
 .impact-bar .bar-van { background: #F2806F; }
 .impact-bar.is-next .bar-van { background: #3CC9AE; }
 .bar-bike { background: repeating-linear-gradient(135deg, #3CC9AE 0 4px, #3CC9AE66 4px 8px); }
+.bar-car { background: #F9C578; }
 .bar-value { min-width: 4.5rem; color: #F8FAFC; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 @media (max-width: 1180px) {
@@ -522,6 +524,7 @@ summary { color: var(--primary); cursor: pointer; font-size: .875rem; font-weigh
   .scenario-card { flex: 0 0 min(250px, 78vw); scroll-snap-align: start; }
   .impact-bar { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
   .impact-bar .bar-track { grid-column: 1 / -1; grid-row: 2; }
+  .bar-value { white-space: normal; }
 }
 
 .vehicle-marker[data-kind=person] { width: 25px; height: 25px; padding: 3px; }

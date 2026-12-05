@@ -1,17 +1,22 @@
 import {t} from './language.js';
+import {pace,stopSeconds,returnSeconds} from './vehicles.js';
 export const transferSeconds=90;
 const shopSeconds=60;
 const bikeCapacity=12;
 
-export function planMicrohubs({parcels,hubs,depot,brands,trees,roundTrip,routeFromOrder}) {
+export function planMicrohubs({parcels,hubs,depot,brands,trees,roundTrip,routeFromOrder,pickups=[]}) {
   const leg=(from,to)=>trees.get(from).cost[to];
   const allocated=hubs.map(hub=>({...hub,parcels:[],bike:[]}));
   const overflow=[];
+  const pickupParcels=new Set(pickups.flatMap(pickup=>pickup.parcels));
+  const sourceHub=new Map();
   for (const parcel of parcels) {
     const nearest=allocated.reduce((best,hub)=>!best || leg(hub.node,parcel.id)<leg(best.node,parcel.id)?hub:best,null);
+    nearest.parcels.push(parcel);
+    sourceHub.set(parcel,nearest);
+    if (pickupParcels.has(parcel)) continue;
     if (leg(nearest.node,parcel.id)<=3000) nearest.bike.push(parcel);
     else overflow.push(parcel);
-    nearest.parcels.push(parcel);
   }
   const active=allocated.filter(hub=>hub.parcels.length);
   const destinations=batch=>[...new Set(batch.map(parcel=>parcel.id))];
@@ -53,14 +58,18 @@ export function planMicrohubs({parcels,hubs,depot,brands,trees,roundTrip,routeFr
   }
   search([],transfers,depot,0);
 
-  // Insert doorstep visits where they add the fewest road metres, after all
-  // shops that supplied parcels for that particular address.
+  // Insert van deliveries and pickup handoffs after their parcels' source shops.
+  const vanDrops=[
+    ...destinations(overflow).map(node=>({
+      node,label:t('Delivering by van', 'Zustellung per Lieferwagen'),
+      parcels:overflow.filter(parcel=>parcel.id===node),
+    })),
+    ...pickups,
+  ];
   const stops=bestOrder;
-  for (const node of destinations(overflow)) {
-    const pickups=active
-      .filter(hub=>hub.parcels.some(parcel=>parcel.id===node))
-      .map(hub=>stops.indexOf(shops.get(hub.shopNode)));
-    const earliest=Math.max(...pickups)+1;
+  for (const {node,label,parcels:batch,kind} of vanDrops) {
+    const sourceShops=batch.map(parcel=>stops.indexOf(shops.get(sourceHub.get(parcel).shopNode)));
+    const earliest=Math.max(...sourceShops)+1;
     let position=earliest;
     let extra=Infinity;
     for (let index=earliest;index<=stops.length;index++) {
@@ -72,14 +81,14 @@ export function planMicrohubs({parcels,hubs,depot,brands,trees,roundTrip,routeFr
         position=index;
       }
     }
-    stops.splice(position,0,{node,label:t('Delivering by van', "Zustellung per Lieferwagen"),seconds:20,returns:returnsAt(overflow,node)});
+    stops.splice(position,0,{node,label,kind,seconds:stopSeconds,returns:batch.filter(parcel=>parcel.returnPickup).length});
   }
   const order=stops.length?[depot,...stops.map(stop=>stop.node),depot]:[depot];
   const feeder={stops,route:routeFromOrder(order,trees)};
   let seconds=0;
   for (const [index,stop] of feeder.stops.entries()) {
-    seconds+=leg(feeder.route.order[index],stop.node)/(32_000/3600)+stop.seconds;
-    seconds+=15*(stop.returns ?? 0);
+    seconds+=leg(feeder.route.order[index],stop.node)/pace+stop.seconds;
+    seconds+=returnSeconds*(stop.returns ?? 0);
     if (stop.hub) stop.hub.readyAt=seconds;
   }
   const bikes=active.filter(hub=>hub.bike.length).map(hub=>{
@@ -115,18 +124,18 @@ export function planMicrohubs({parcels,hubs,depot,brands,trees,roundTrip,routeFr
     if (batch.some(parcel=>parcel.id===end)) delivery.unshift(end);
     return [routeFromOrder([depot,...pickups,...delivery,depot],trees)];
   });
-  return {active,feeder,bikes,direct,overflow:overflow.length,bikeParcels:parcels.length-overflow.length};
+  return {active,feeder,bikes,direct,overflow:overflow.length,bikeParcels:parcels.length-overflow.length-pickupParcels.size};
 }
 
-export function microhubImpact(plan, {fuel,cost,bikeRate,handling,hubFee,fee}) {
+export function microhubImpact(plan, {fuel,cost,bikeRate,handling,hubFee,fee}, extraCarKm=0) {
   const km=routes=>routes.reduce((sum,route)=>sum+route.meters/1000,0);
-  const row=(name,van,bike,extra)=>({
-    name,van,bike,fuel:van*fuel,emissions:van*fuel*2.68+bike*.02*.344,
-    euros:van*cost+bike*bikeRate+extra,
+  const row=(name,van,bike,extra,car=0)=>({
+    name,van,bike,car,fuel:van*fuel+car*.06,emissions:van*fuel*2.68+bike*.02*.344+car*.06*2.31,
+    euros:van*cost+bike*bikeRate+extra+car*.35,
   });
   return [
     row(t('Separate vans', "Getrennte Lieferwagen"),km(plan.direct),0,0),
     row(t('Coordinator + e-bikes', "Zubringer und E-Lastenräder"),km([plan.feeder.route]),km(plan.bikes.map(bike=>bike.route)),
-      plan.bikes.length*hubFee+plan.bikeParcels*handling+fee),
+      plan.bikes.length*hubFee+plan.bikeParcels*handling+fee,extraCarKm),
   ];
 }

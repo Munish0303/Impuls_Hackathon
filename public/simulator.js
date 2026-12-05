@@ -372,7 +372,7 @@ const {geoMercator} = window.d3;
     function selectHub(site) {
       tracking.stopFollowing();
       focusedHub=site;
-      form.scenario.value='microhubs';
+      if (form.scenario.value!=='microhubs-pickup') form.scenario.value='microhubs';
       center=[...site.position];
       zoom=4;
       activeDistrict='';
@@ -436,10 +436,12 @@ const {geoMercator} = window.d3;
         .filter(parcel=>parcel.id>=0)
         .map(parcel=>({...parcel,...flags(parcel)}))
     });
-    let state=example(), history=[], scenario, comparison, pilotPlan, pilotVehicles=[];
+    let state=example(), history=[], scenario, comparison, pilotPlan, doorstepHubPlan, pilotVehicles=[];
+    let pilotPickupKinds=new Map();
     // Real-life scenarios: each loads the 48-address sample with one view.
     const presets={
       ebikes:{view:'microhubs',center:[7.8045,51.6868],zoom:1.95},
+      'ebikes-pickup':{view:'microhubs-pickup',center:[7.8045,51.6868],zoom:1.95},
       office:{view:'office',center:[7.8045,51.6868],zoom:1.95},
       hbf:{view:'paketstation',center:[7.8045,51.6868],zoom:1.95},
       today:{view:'independent',center:[7.8045,51.6868],zoom:1.95},
@@ -448,12 +450,19 @@ const {geoMercator} = window.d3;
     let activePreset='ebikes';
     const presetCards=[...document.querySelectorAll('[data-preset]')];
     const stories=[...document.querySelectorAll('[data-story]')];
+    const ratePanel=root.querySelector('[data-scenario-rates]');
+    const rateInputs=[...ratePanel.querySelectorAll('[data-rate]')];
     function syncPreset() {
       const view=form.scenario.value;
       if (presets[activePreset]?.view!==view) activePreset=Object.keys(presets).find(name=>!presets[name].empty && presets[name].view===view) || '';
       for (const card of presetCards) card.setAttribute('aria-pressed',String(card.dataset.preset===activePreset));
       const story=stories.find(item=>item.dataset.story===activePreset) || stories.find(item=>item.dataset.story==='other');
       for (const item of stories) item.hidden=item!==story;
+      const visibleRates={
+        office:['office'],station:['station'],paketstation:['station','away'],'microhubs-pickup':['office','station'],
+      }[view] ?? [];
+      ratePanel.hidden=!visibleRates.length;
+      for (const input of rateInputs) input.closest('label').hidden=!visibleRates.includes(input.dataset.rate);
     }
     function applyPreset(name,{initial=false}={}) {
       const preset=presets[name] || presets.ebikes;
@@ -480,7 +489,7 @@ const {geoMercator} = window.d3;
       if (preset.empty && !initial) setPicking(true);
     }
     for (const card of presetCards) card.addEventListener('click',()=>applyPreset(card.dataset.preset));
-    for (const input of document.querySelectorAll('[data-rate]')) {
+    for (const input of rateInputs) {
       const output=document.querySelector('[data-rate-out="'+input.dataset.rate+'"]');
       const show=()=>{output.textContent=input.value+'%';};
       show();
@@ -496,7 +505,8 @@ const {geoMercator} = window.d3;
     function recalculate(preservePlayback = false) {
       const {depot,office,parcels}=state;
       const view=form.scenario.value;
-      const useHubs=view==='microhubs';
+      const useHubPickup=view==='microhubs-pickup';
+      const useHubs=view==='microhubs'||useHubPickup;
       root.querySelector('[data-show-microhubs]').setAttribute('aria-pressed',String(useHubs));
       const all=new Set([depot,office,station,...parcels.map(parcel=>parcel.id)]);
       if (useHubs) for (const hub of hubs) {all.add(hub.node);all.add(hub.shopNode);}
@@ -557,7 +567,18 @@ const {geoMercator} = window.d3;
       comparison={ownRoutes,shared:doorstep.route,doorStops:doorstep.count,secondAttempt,
         secondStops:Math.max(0,secondAttempt.order.length-2),hasParcels:parcels.length>0};
       scenario=alternatives.find(option=>option.value===view) || doorstep;
-      pilotPlan=useHubs?planMicrohubs({parcels,hubs,depot,brands:activeBrands,trees:cache,roundTrip:buildTour,routeFromOrder}):null;
+      // Station pickup takes precedence. The feeder makes one handoff per
+      // opted-in destination, and the other parcels keep their home address.
+      const pickups=useHubPickup?[
+        {kind:'office',node:office,label:t('Office pickup at the Technisches Rathaus', 'Büroabholung am Technischen Rathaus'),
+          parcels:parcels.filter(parcel=>parcel.office&&!parcel.station)},
+        {kind:'station',node:station,label:t('Hamm Hbf pickup handoff', 'Übergabe für die Abholung am Hbf'),
+          parcels:parcels.filter(parcel=>parcel.station)},
+      ].filter(pickup=>pickup.parcels.length):[];
+      pilotPickupKinds=new Map(pickups.flatMap(({kind,parcels})=>parcels.map(parcel=>[parcel,kind])));
+      const hubInputs={parcels,hubs,depot,brands:activeBrands,trees:cache,roundTrip:buildTour,routeFromOrder};
+      pilotPlan=useHubs?planMicrohubs({...hubInputs,pickups}):null;
+      doorstepHubPlan=useHubPickup?(pickups.length?planMicrohubs(hubInputs):pilotPlan):null;
       pilotVehicles=pilotPlan?[
         {id:'feeder',name:t('PaketShop feeder van', "Paketshop-Zubringer"),color:'#f9c578',route:pilotPlan.feeder.route,stops:pilotPlan.feeder.stops},
         ...pilotPlan.bikes.map(({hub,route,stops,delay})=>({
@@ -620,28 +641,29 @@ const {geoMercator} = window.d3;
         id,name,color,route,returns:route.order.slice(1,-1).map(stop=>returns.get(stop) || 0),
         ...(labelled?{stops:route.order.slice(1,-1).map(stop=>({...vanStop(stop),seconds:stopSeconds,returns:returns.get(stop) || 0}))}:{})
       });
-      // Recipients collect from the office or Paketstation after the
-      // van has handed over, then travel home.
+      // Recipient trips begin after the recorded handoff at their pickup point.
       const pickupNode={office,station,missed:station};
       const placeName={office:t('at the office', 'am Büro'),
         station:locker?t('at the Paketstation', 'an der Paketstation'):t('at Hamm Hbf', 'am Hammer Hauptbahnhof'),
         missed:t('at the Paketstation', 'an der Paketstation')};
       const collectors=new Map();
-      if (!useHubs && !['shared','independent'].includes(view)) parcels.forEach((parcel,i)=>{
-        const point=pickupNode[scenario.assignments[i]];
-        if (!point || point===parcel.id) return;
-        const keyId=point+':'+parcel.id;
-        if (!collectors.has(keyId)) collectors.set(keyId,{point,home:parcel.id,numbers:[]});
+      parcels.forEach((parcel,i)=>{
+        const kind=useHubs?pilotPickupKinds.get(parcel):scenario.assignments[i];
+        const point=pickupNode[kind];
+        if (point===undefined || point===parcel.id) return;
+        const keyId=(useHubs?kind:point)+':'+parcel.id;
+        if (!collectors.has(keyId)) collectors.set(keyId,{kind,point,home:parcel.id,numbers:[]});
         collectors.get(keyId).numbers.push(i+1);
       });
-      const recipientTrips=[...collectors.values()].map(({point,home,numbers},i)=>({
+      const recipientTrips=[...collectors.values()].map(({kind,point,home,numbers},i)=>({
         id:'recipient-'+i,kind:'person',color:'#ffe28a',
         name:t('Recipient · ', "Empfänger · ")+parcelList(numbers),
         route:routeFromOrder([point,home],cache),
-        after:{id:view,stop:scenario.route.order.slice(1,-1).indexOf(point)},
-        waitLabel:t('Waiting for the van ', 'Warten auf den Lieferwagen ')+placeName[scenario.assignments[numbers[0]-1]],
+        after:useHubs?{id:'feeder',stop:pilotPlan.feeder.stops.findIndex(stop=>stop.kind===kind)}
+          :{id:view,stop:scenario.route.order.slice(1,-1).indexOf(point)},
+        waitLabel:t('Waiting for the van ', 'Warten auf den Lieferwagen ')+placeName[kind],
       }));
-      tracking.setRoutes(useHubs?pilotVehicles:view==='independent'
+      tracking.setRoutes(useHubs?[...pilotVehicles,...recipientTrips]:view==='independent'
         ? ownRoutes.map(({brand,route})=>vehicle(brand,brand+t(' van', " Lieferwagen"),carriers[brand].color,route,carrierReturns.get(brand)))
         : [vehicle(view,view==='shared'?t('Coordinator van', "Fahrzeug des Zustelldienstes"):t('Delivery van', "Lieferwagen"),'#46ead5',scenario.route,sharedReturns,view!=='shared'),...recipientTrips], preservePlayback);
       const parcelCount=parcels.length+(parcels.length===1?t(' parcel', " Paket"):t(' parcels', " Pakete"));
@@ -664,7 +686,8 @@ const {geoMercator} = window.d3;
       form.manifest.replaceChildren(...parcels.map((parcel,i)=>{
         const item=document.createElement('li');
         const name=document.createElement('span');
-        name.textContent=(i+1)+' '+parcelName(parcel);
+        const pickupKind=pilotPickupKinds.get(parcel);
+        name.textContent=(i+1)+' '+parcelName(parcel)+(pickupKind?' · '+handoffName[pickupKind]:'');
         const flag=(field,text,description)=>{
           const label=document.createElement('label');
           label.className='form-check';
@@ -783,9 +806,20 @@ const {geoMercator} = window.d3;
       const usage=assumption(form.efficiency)/100;
       const cost=assumption(form.cost);
       const fee=comparison.hasParcels?assumption(form.fee):0;
-      const hubRows=pilotPlan?microhubImpact(pilotPlan,{
+      const hubCosts={
         fuel:usage,cost,fee,bikeRate:assumption(form['bike-rate']),handling:assumption(form.handling),hubFee:assumption(form['hub-fee'])
-      }):null;
+      };
+      const hubPickup=Boolean(doorstepHubPlan);
+      const hubCarKm=pilotPickupKinds.size*assumption(form.detour);
+      const hubRows=pilotPlan?microhubImpact(pilotPlan,hubCosts,hubCarKm):null;
+      const hubCurrent=hubRows?.[1];
+      const hubBase=hubPickup?microhubImpact(doorstepHubPlan,hubCosts)[1]:hubRows?.[0];
+      if (hubPickup) {
+        hubBase.name=t('Microhubs + doorstep delivery', 'Mikrodepots + Haustürzustellung');
+        hubCurrent.name=t('Microhubs + office and Hbf pickup', 'Mikrodepots + Büro- und Bahnhofabholung');
+        hubRows.splice(1,0,hubBase);
+      }
+      const hubDistance=row=>row.van+row.bike+row.car;
       const separate=comparison.ownRoutes.reduce((sum,{route})=>sum+route.meters/1000,0);
       const shared=comparison.shared.meters/1000;
       const rows=[
@@ -797,7 +831,7 @@ const {geoMercator} = window.d3;
       // includes the second attempt for recipients who were not home.
       const pickup=['office','station','paketstation'].includes(scenario.value);
       const locker=scenario.value==='paketstation';
-      form['pickup-model'].hidden=!pickup;
+      form['pickup-model'].hidden=!pickup&&!hubPickup;
       form['locker-options'].hidden=!locker;
       const assigned=scenario.assignments.filter(stop=>stop!=='door').length;
       const missed=scenario.assignments.filter(stop=>stop==='missed').length;
@@ -812,7 +846,18 @@ const {geoMercator} = window.d3;
       const baseKm=locker?shared+retryKm:shared;
       const baseStops=comparison.doorStops+(locker?comparison.secondStops:0);
       const baseLabel=locker?(form.retry.value==='dedicated'?t('Doorstep + second-attempt run', "Haustür + separate zweite Fahrt"):t('Doorstep + retries in next round', "Haustür + erneute Versuche auf der nächsten Tour")):t('Coordinated doorstep', "Gemeinsame Haustürzustellung");
-      if (pickup) {
+      if (hubPickup) {
+        const hbfCount=[...pilotPickupKinds.values()].filter(kind=>kind==='station').length;
+        const officeCount=pilotPickupKinds.size-hbfCount;
+        form['pickup-summary'].textContent=t(
+          `${officeCount} office pickups · ${hbfCount} Hamm Hbf pickups · ${decimal(hubCarKm,1)} extra recipient car km.`,
+          `${officeCount} Abholungen im Büro · ${hbfCount} Abholungen am Hbf · ${decimal(hubCarKm,1)} zusätzliche Pkw-km.`
+        );
+        root.querySelector('[data-pickup-location]').textContent=t(
+          'O marks the office and Hbf marks the station. Recipients leave after the feeder van hands over their parcels.',
+          'O markiert das Büro und Hbf den Bahnhof. Die Abholenden fahren erst nach der Übergabe durch den Zubringer nach Hause.'
+        );
+      } else if (pickup) {
         root.querySelector('[data-pickup-location]').textContent={
           office:t('O marks the office drop on Gustav-Heinemann-Straße, by the Technisches Rathaus. Recipients who work there and opt in collect at reception and take the parcel home after work. Move the office under Map editing.',
             'O markiert den Abholpunkt an der Gustav-Heinemann-Straße am Technischen Rathaus. Teilnehmende Beschäftigte holen das Paket am Empfang ab. Der Standort lässt sich in den Karteneinstellungen verschieben.'),
@@ -837,8 +882,11 @@ const {geoMercator} = window.d3;
         [baseLabel,baseKm,0,0],[scenario.label+t(' + recipient trips', " + Abholfahrten"),vanKm,extraKm,lockerCost]
       ].map(([label,van,car,extra])=>[label,decimal(van+car)+' km',decimal(van*usage+car*.06)+' L',
         eurosLabel(van*cost+car*.35+fee+extra),decimal(van*usage*2.68+car*.06*2.31)+' kg']);
-      const table=pickup?pickupRows:hubRows?hubRows.map(row=>[row.name,
-        t(`${decimal(row.van)} van / ${decimal(row.bike)} bike`, `${decimal(row.van)} Lieferwagen / ${decimal(row.bike)} E-Lastenrad`),
+      const hubDistances=row=>{
+        const vehicleKm=t(`${decimal(row.van)} van / ${decimal(row.bike)} bike`, `${decimal(row.van)} Lieferwagen / ${decimal(row.bike)} E-Lastenrad`);
+        return row.car?vehicleKm+t(` / ${decimal(row.car)} car`, ` / ${decimal(row.car)} Pkw`):vehicleKm;
+      };
+      const table=pickup?pickupRows:hubRows?hubRows.map(row=>[row.name,hubDistances(row),
         decimal(row.fuel)+' L',eurosLabel(row.euros),decimal(row.emissions)+' kg']):
         rows.map(([name,km,charge])=>[name,decimal(km)+' km',decimal(km*usage)+' L',
           eurosLabel(km*cost+charge),decimal(km*usage*2.68)+' kg']);
@@ -852,13 +900,15 @@ const {geoMercator} = window.d3;
         }
         return row;
       }));
-      const saved=pickup?baseKm-vanKm-extraKm:hubRows?hubRows[0].van-hubRows[1].van:separate-shared;
-      const euros=pickup?(baseKm-vanKm)*cost-extraKm*.35-lockerCost:hubRows?hubRows[0].euros-hubRows[1].euros:saved*cost-fee;
-      const fuelSaved=pickup?(baseKm-vanKm)*usage-extraKm*.06:saved*usage;
-      const emissions=pickup?(baseKm-vanKm)*usage*2.68-extraKm*.06*2.31:hubRows?hubRows[0].emissions-hubRows[1].emissions:saved*usage*2.68;
-      root.querySelector('[data-comparison-caption]').textContent=pickup?scenario.label+' vs. '+(locker?t('doorstep with a second attempt', "Haustürzustellung mit zweitem Versuch"):t('coordinated doorstep', "gemeinsame Haustürzustellung"))+t(' (including car detours)', " (inkl. zusätzlicher Pkw-Fahrten)"):hubRows?t('Same PaketShops and customers in both scenarios', "Dieselben Paketshops und Empfänger in beiden Szenarien"):t('Shared route vs. separate vans', "Gemeinsame Tour im Vergleich zu einzelnen Lieferwagen");
-      root.querySelector('[data-distance-label]').textContent=pickup?(saved<0?t('Additional total distance', "Zusätzliche Gesamtstrecke"):t('Total distance saved', "Eingesparte Gesamtstrecke")):hubRows?(saved<0?t('Additional van distance', "Zusätzliche Lieferwagenstrecke"):t('Van distance saved', "Eingesparte Lieferwagenstrecke")):saved<0?t('Additional distance', "Zusätzliche Strecke"):t('Distance saved', "Eingesparte Strecke");
-      root.querySelector('[data-fuel-label]').textContent=pickup?(fuelSaved<0?t('Additional fuel', "Zusätzlicher Kraftstoff"):t('Fuel saved', "Eingesparter Kraftstoff")):fuelSaved<0?t('Additional diesel', "Zusätzlicher Diesel"):t('Diesel saved', "Eingesparter Diesel");
+      const saved=pickup?baseKm-vanKm-extraKm:hubPickup?hubDistance(hubBase)-hubDistance(hubCurrent):hubRows?hubBase.van-hubCurrent.van:separate-shared;
+      const euros=pickup?(baseKm-vanKm)*cost-extraKm*.35-lockerCost:hubRows?hubBase.euros-hubCurrent.euros:saved*cost-fee;
+      const fuelSaved=pickup?(baseKm-vanKm)*usage-extraKm*.06:hubRows?hubBase.fuel-hubCurrent.fuel:saved*usage;
+      const emissions=pickup?(baseKm-vanKm)*usage*2.68-extraKm*.06*2.31:hubRows?hubBase.emissions-hubCurrent.emissions:saved*usage*2.68;
+      root.querySelector('[data-comparison-caption]').textContent=pickup?scenario.label+' vs. '+(locker?t('doorstep with a second attempt', "Haustürzustellung mit zweitem Versuch"):t('coordinated doorstep', "gemeinsame Haustürzustellung"))+t(' (including car detours)', " (inkl. zusätzlicher Pkw-Fahrten)")
+        :hubPickup?t('Opt-in pickup vs. doorstep delivery with the same microhubs', 'Abholung nach Wahl im Vergleich zur Haustürzustellung mit denselben Mikrodepots')
+        :hubRows?t('Same PaketShops and customers in both scenarios', "Dieselben Paketshops und Empfänger in beiden Szenarien"):t('Shared route vs. separate vans', "Gemeinsame Tour im Vergleich zu einzelnen Lieferwagen");
+      root.querySelector('[data-distance-label]').textContent=pickup||hubPickup?(saved<0?t('Additional total distance', "Zusätzliche Gesamtstrecke"):t('Total distance saved', "Eingesparte Gesamtstrecke")):hubRows?(saved<0?t('Additional van distance', "Zusätzliche Lieferwagenstrecke"):t('Van distance saved', "Eingesparte Lieferwagenstrecke")):saved<0?t('Additional distance', "Zusätzliche Strecke"):t('Distance saved', "Eingesparte Strecke");
+      root.querySelector('[data-fuel-label]').textContent=pickup||hubPickup?(fuelSaved<0?t('Additional fuel', "Zusätzlicher Kraftstoff"):t('Fuel saved', "Eingesparter Kraftstoff")):fuelSaved<0?t('Additional diesel', "Zusätzlicher Diesel"):t('Diesel saved', "Eingesparter Diesel");
       root.querySelector('[data-emissions-label]').textContent=pickup?(emissions<0?t('Additional tailpipe CO₂', "Zusätzliches CO₂ aus dem Auspuff"):t('Tailpipe CO₂ saved', "Vermiedenes CO₂ aus dem Auspuff")):hubRows?(emissions<0?t('Additional operating CO₂', "Zusätzliches CO₂ im Betrieb"):t('Operating CO₂ saved', "Vermiedenes CO₂ im Betrieb")):emissions<0?t('Additional tailpipe CO₂', "Zusätzliches CO₂ aus dem Auspuff"):t('Tailpipe CO₂ saved', "Vermiedenes CO₂ aus dem Auspuff");
       const impact={
         distance:decimal(Math.abs(saved))+' km',
@@ -873,7 +923,10 @@ const {geoMercator} = window.d3;
       const viaName={office:t('Van with office drop', "Lieferwagen mit Büroabholung"),station:t('Van with Hbf pickup', "Lieferwagen mit Abholung am Hbf"),
         paketstation:t('Van with Hbf Paketstation', "Lieferwagen mit Paketstation am Hbf")}[scenario.value];
       paintBars(pickup?{base:[baseLabel,baseKm,0],next:[viaName+(extraKm?t(' + car trips', " + Pkw-Fahrten"):''),vanKm+extraKm,0]}:
-        hubRows?{base:[t('Separate carrier vans', "Separate Lieferwagen"),hubRows[0].van,0],next:[t('Feeder van + cargo e-bikes', "Zubringer + E-Lastenräder"),hubRows[1].van,hubRows[1].bike]}:
+        hubRows?{
+          base:[hubPickup?t('Microhubs + doorstep', 'Mikrodepots + Haustür'):t('Separate carrier vans', "Separate Lieferwagen"),hubBase.van,hubBase.bike],
+          next:[hubPickup?t('Microhubs + pickup', 'Mikrodepots + Abholung'):t('Feeder van + cargo e-bikes', "Zubringer + E-Lastenräder"),hubCurrent.van,hubCurrent.bike,hubCurrent.car],
+        }:
         {base:[comparison.ownRoutes.length+t(' separate carrier vans', " separate Lieferwagen"),separate,0],next:[t('One shared van', "Ein gemeinsamer Lieferwagen"),shared,0]});
       const costLabel=root.querySelector('[data-cost-label]');
       costLabel.textContent=euros<0?t('Additional operating cost', "Zusätzliche Betriebskosten"):t('Operating cost saved', "Eingesparte Betriebskosten");
@@ -882,8 +935,8 @@ const {geoMercator} = window.d3;
         form.savings.textContent=form['pickup-summary'].textContent;
       } else if (hubRows) {
         form.savings.textContent=hubRows.map(row=>t(
-          `${row.name}: ${decimal(row.van)} van km, ${decimal(row.bike)} bike km, ${eurosLabel(row.euros)} and ${decimal(row.emissions)} kg CO₂`,
-          `${row.name}: ${decimal(row.van)} km per Lieferwagen, ${decimal(row.bike)} km per E-Lastenrad, ${eurosLabel(row.euros)} und ${decimal(row.emissions)} kg CO₂`
+          `${row.name}: ${hubDistances(row)} km, ${eurosLabel(row.euros)} and ${decimal(row.emissions)} kg CO₂`,
+          `${row.name}: ${hubDistances(row)} km, ${eurosLabel(row.euros)} und ${decimal(row.emissions)} kg CO₂`
         )).join('. ');
       } else if (comparison.hasParcels) {
         const direction = saved<0 ? t('more', 'mehr') : t('less', 'weniger');
@@ -901,16 +954,18 @@ const {geoMercator} = window.d3;
     }
     const barBox=root.querySelector('[data-impact-bars]');
     function paintBars({base,next}) {
-      const max=Math.max(base[1]+base[2],next[1]+next[2],.001);
+      const max=Math.max(base[1]+base[2]+(base[3]??0),next[1]+next[2]+(next[3]??0),.001);
       barBox.hidden=!comparison.hasParcels;
-      for (const [key,[label,van,bike]] of Object.entries({base,next})) {
+      for (const [key,[label,van,bike,car=0]] of Object.entries({base,next})) {
         const row=barBox.querySelector('[data-bar="'+key+'"]');
         row.querySelector('.bar-label').textContent=label;
         row.querySelector('.bar-van').style.width=(van/max*100)+'%';
         row.querySelector('.bar-bike').style.width=(bike/max*100)+'%';
-        row.querySelector('.bar-value').textContent=bike
+        row.querySelector('.bar-car').style.width=(car/max*100)+'%';
+        const vanAndBike=bike
           ? t(`${decimal(van,1)} km van · ${decimal(bike,1)} km e-bike`, `${decimal(van,1)} km Lieferwagen · ${decimal(bike,1)} km E-Lastenrad`)
           : decimal(van,1)+' km';
+        row.querySelector('.bar-value').textContent=vanAndBike+(car?t(` · ${decimal(car,1)} km car`, ` · ${decimal(car,1)} km Pkw`):'');
       }
     }
     function paint(context, project, color) {
@@ -940,12 +995,12 @@ const {geoMercator} = window.d3;
       // coral = recipient not home (goes to the Paketstation).
       const fills={door:['#14967F','#fff'],handoff:['#F59E0B','#1E293B'],missed:['#E85D4A','#fff'],place:['#F59E0B','#1E293B'],depot:['#F8FAFC','#1E293B']};
       const radius=markerRadius();
-      const marks=state.parcels.map(({id},i)=>{
-        const kind=scenario.assignments[i];
-        return [id,String(i+1),kind==='door'?'door':kind==='missed'?'missed':'handoff',radius];
+      const marks=state.parcels.map((parcel,i)=>{
+        const kind=pilotPlan?pilotPickupKinds.get(parcel)??'door':scenario.assignments[i];
+        return [parcel.id,String(i+1),kind==='door'?'door':kind==='missed'?'missed':'handoff',radius];
       });
-      if (scenario.value==='office' || mode==='office') marks.push([state.office,'O','place',12]);
-      if (['station','paketstation'].includes(scenario.value)) marks.push([station,'Hbf','place',16]);
+      if (scenario.value==='office' || mode==='office' || pilotPlan?.feeder.stops.some(stop=>stop.kind==='office')) marks.push([state.office,'O','place',12]);
+      if (['station','paketstation'].includes(scenario.value) || pilotPlan?.feeder.stops.some(stop=>stop.kind==='station')) marks.push([station,'Hbf','place',16]);
       marks.push([state.depot,'D','depot',12]);
       const labelFont=context.font;
       context.textAlign='center';
@@ -1016,7 +1071,7 @@ const {geoMercator} = window.d3;
     form.retry.addEventListener('change',updateComparison);
     root.querySelector('[data-show-microhubs]').addEventListener('click',()=>{
       tracking.stopFollowing();
-      form.scenario.value='microhubs';
+      if (form.scenario.value!=='microhubs-pickup') form.scenario.value='microhubs';
       focusedHub=undefined;
       center=[7.8113,51.6895];
       zoom=3.1;

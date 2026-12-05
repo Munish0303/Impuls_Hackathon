@@ -139,7 +139,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.locator('#carriers, a[href="#carriers"]').count()==0
     assert page.locator('[data-scenario] option[value="door"]').count()==0
     assert page.locator('[data-scenario] option').evaluate_all('(options) => options.map(option => option.value)') == [
-        'shared', 'independent', 'microhubs', 'paketstation', 'station', 'office',
+        'shared', 'independent', 'microhubs', 'microhubs-pickup', 'paketstation', 'station', 'office',
     ]
     assert page.locator('[data-mode] option').evaluate_all('(options) => options.map(option => option.value)') == [
         'inspect', 'parcel', 'office', 'depot',
@@ -160,6 +160,46 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.get_by_text('Route breakdown and assumptions').click()
     page.get_by_text('Map editing and pickup options').click()
     page.get_by_text('Parcel list and returns').click()
+
+    # ---- Consolidated office + Hbf pickups on the microhub/e-bike network ----
+    page.locator('[data-preset="ebikes-pickup"]').click()
+    page.wait_for_url('**/demo/?scenario=ebikes-pickup')
+    assert page.locator('[data-scenario]').input_value() == 'microhubs-pickup'
+    assert count(page).startswith('48 deliveries')
+    assert page.locator('[data-pickup-summary]').inner_text().startswith('10 office pickups · 3 Hamm Hbf pickups')
+    assert page.locator('[data-rate="office"]').is_visible()
+    assert page.locator('[data-rate="station"]').is_visible()
+    assert page.locator('[data-rate="away"]').is_hidden()
+    assert page.get_by_role('rowheader', name='Microhubs + doorstep delivery', exact=True).count() == 1
+    assert page.get_by_role('rowheader', name='Microhubs + office and Hbf pickup', exact=True).count() == 1
+    stops = page.locator('[data-stops]').inner_text().split(' → ')
+    for pickup in ['Office pickup at the Technisches Rathaus', 'Hamm Hbf pickup handoff']:
+        assert stops.count(pickup) == 1
+        assert stops.index('Collecting at Bahnhofstraße 1c') < stops.index(pickup)
+    page.get_by_role('slider', name='Simulated time').press('Home')
+    assert 'Waiting for the van at Hamm Hbf' in page.locator('[data-fleet]').inner_text()
+    assert 'Waiting for the van at the office' in page.locator('[data-fleet]').inner_text()
+    page.get_by_role('slider', name='Simulated time').press('End')
+    assert 'Parcel collected' in page.locator('[data-fleet]').inner_text()
+    page.locator('[data-detour]').fill('2')
+    assert '26.0 extra recipient car km' in page.locator('[data-pickup-summary]').inner_text()
+    assert '26.00 car' in page.get_by_role('row', name='Microhubs + office and Hbf pickup').inner_text()
+    page.set_viewport_size({'width': 375, 'height': 850})
+    page.get_by_role('button', name='Deutsch', exact=True).click()
+    assert page.locator('[data-pickup-summary]').inner_text().startswith('10 Abholungen im Büro · 3 Abholungen am Hbf')
+    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    page.get_by_role('button', name='English', exact=True).click()
+    page.set_viewport_size({'width': 1200, 'height': 850})
+    page.locator('[data-detour]').fill('0')
+    set_rate(page, 'office', 60)
+    set_rate(page, 'station', 30)
+    assert page.locator('[data-pickup-summary]').inner_text().startswith('22 office pickups · 15 Hamm Hbf pickups')
+    set_rate(page, 'station', 0)
+    assert page.locator('[data-pickup-summary]').inner_text().startswith('31 office pickups · 0 Hamm Hbf pickups')
+    set_rate(page, 'office', 0)
+    assert page.locator('[data-impact=distance]').inner_text() == '0.00 km'
+    set_rate(page, 'office', 20)
+    set_rate(page, 'station', 4)
 
     # ---- Office drop ----
     page.locator('[data-preset="office"]').click()
@@ -206,9 +246,13 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     separate = page.locator('[data-stops]').inner_text()
     assert all(brand+' Depot' in separate for brand in ['DHL', 'Hermes', 'GLS', 'DPD'])
     assert page.locator('[data-impact=distance]').inner_text()=='68.79 km'
+    if page.get_by_role('button',name='Play',exact=True).is_visible():
+        page.get_by_role('button',name='Play',exact=True).click()
     page.get_by_role('button',name='Track Hermes van').click()
     assert page.get_by_role('button',name='Follow Hermes van').get_attribute('aria-pressed') == 'true'
-    page.wait_for_function("document.querySelector('[data-fleet]').textContent.includes('0.2 km')", timeout=10000)
+    page.wait_for_function(
+        "() => [...document.querySelectorAll('[data-fleet] .vehicle-distance')].some(item => parseFloat(item.textContent) > 0)",
+        timeout=10000)
     if page.get_by_role('button',name='Pause').is_visible():
         page.get_by_role('button',name='Pause').click()
     fleet = page.locator('[data-fleet]').inner_text()

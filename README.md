@@ -40,6 +40,7 @@ The cards above the map load one scenario each. A scenario can also be opened by
 | Card | Link value | What it shows |
 | --- | --- | --- |
 | Shared round + e-bikes (default) | `ebikes` | One feeder van supplies the four proposed microhubs; cargo e-bikes deliver within 3 km by road. Compared with each carrier driving its own van. |
+| E-bikes + pickup | `ebikes-pickup` | The feeder van also drops opt-in parcels at the Technisches Rathaus and Hamm Hbf. Set each rate independently. If both apply, Hbf takes priority. The impact compares the same parcels against doorstep delivery using the same microhubs. Any extra recipient driving can be included. |
 | Office drop | `office` | Recipients who work by the Technisches Rathaus collect at reception. Opt-in rate slider, default 20% (an assumption: there is no Hamm survey yet). |
 | Hamm Hbf Paketstation | `hbf` | Station pickup (default 4%, the national Paketstation share in the BPEX KEP study 2026) and not home at the first attempt (default 7%, from the BVOH/parcelLab first-attempt rates of 92–93% for GLS, Hermes and DPD). |
 | Today: separate vans | `today` | The baseline: DHL, Hermes, DPD and GLS each drive their own van. |
